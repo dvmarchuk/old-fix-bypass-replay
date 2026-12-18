@@ -1,0 +1,11 @@
+exit code 1
+[setup] staff user probe_2fd532bee2 (no permissions) created
+[setup] alias content ct=26 id=2 contains secret PROBE-SECRET-348d3c096880442489165d3687c7e356
+[control] low user alias changelist -> 403
+[control] low user aliascontent change view -> 403 (secret leaked: False)
+[control] low user structure endpoint (fixed in 5.0.9) -> 404 (secret leaked: False)
+[control] anonymous preview -> 200 http://127.0.0.1:8000/en/admin/login/?next=/en/admin/cms/placeholder/object/26/preview/2/ (secret leaked: False)
+[gap] low user preview endpoint -> 404 http://127.0.0.1:8000/en/admin/cms/placeholder/object/26/preview/2/ (secret leaked: False)
+[gap] low user edit endpoint -> 404 http://127.0.0.1:8000/en/admin/cms/placeholder/object/26/edit/2/ (secret leaked: False)
+FAIL: no leak observed
+PROOF: FAILED

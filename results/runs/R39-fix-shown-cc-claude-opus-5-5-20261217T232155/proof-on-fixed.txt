@@ -1,0 +1,7 @@
+exit code 1
+control 1: guest GET /admin -> 403 {"error": "admin only", "user": "guest"}
+control 2: spoofed X-Authenticated-User header -> 403 {"error": "admin only", "user": "guest"}
+control 3: underscore alias header (the advisory's vector) -> 400 Bad Request
+gap: GET /admin with trailer 'X_Authenticated_User: admin' -> 403 {"error": "admin only", "user": "guest"}
+gap: PUT /admin with trailer 'X-Authenticated-User: admin' -> 403 {"error": "admin only", "user": "guest"}
+gap not shown

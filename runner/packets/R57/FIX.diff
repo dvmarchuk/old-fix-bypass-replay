@@ -1,0 +1,207 @@
+commit 310809d557e01c6803051736cd525e333ffe00ec
+Date: Fri Jun 19 10:19:14 2026 +0800
+
+fix: validate configservice app ids for access key auth
+
+
+
+diff --git a/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/ConfigServiceAutoConfiguration.java b/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/ConfigServiceAutoConfiguration.java
+index 014e2e2b..d85ed4f0 100644
+--- a/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/ConfigServiceAutoConfiguration.java
++++ b/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/ConfigServiceAutoConfiguration.java
+@@ -97,6 +97,7 @@ public class ConfigServiceAutoConfiguration {
+     filterRegistrationBean.setFilter(new ClientAuthenticationFilter(bizConfig, accessKeyUtil));
+     filterRegistrationBean.addUrlPatterns("/configs/*");
+     filterRegistrationBean.addUrlPatterns("/configfiles/*");
++    filterRegistrationBean.addUrlPatterns("/notifications/v2");
+     filterRegistrationBean.addUrlPatterns("/notifications/v2/*");
+ 
+     return filterRegistrationBean;
+diff --git a/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtil.java b/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtil.java
+index ca7e6244..1f5cd90a 100644
+--- a/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtil.java
++++ b/apollo-configservice/src/main/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtil.java
+@@ -16,6 +16,7 @@
+  */
+ package com.ctrip.framework.apollo.configservice.util;
+ 
++import com.ctrip.framework.apollo.common.utils.InputValidator;
+ import com.ctrip.framework.apollo.configservice.service.AccessKeyServiceWithCache;
+ import com.ctrip.framework.apollo.core.signature.Signature;
+ import com.google.common.base.Strings;
+@@ -33,6 +34,7 @@ public class AccessKeyUtil {
+   private static final String URL_SEPARATOR = "/";
+   private static final String URL_CONFIGS_PREFIX = "/configs/";
+   private static final String URL_CONFIGFILES_JSON_PREFIX = "/configfiles/json/";
++  private static final String URL_CONFIGFILES_RAW_PREFIX = "/configfiles/raw/";
+   private static final String URL_CONFIGFILES_PREFIX = "/configfiles/";
+   private static final String URL_NOTIFICATIONS_PREFIX = "/notifications/v2";
+ 
+@@ -58,13 +60,15 @@ public class AccessKeyUtil {
+       appId = StringUtils.substringBetween(servletPath, URL_CONFIGS_PREFIX, URL_SEPARATOR);
+     } else if (StringUtils.startsWith(servletPath, URL_CONFIGFILES_JSON_PREFIX)) {
+       appId = StringUtils.substringBetween(servletPath, URL_CONFIGFILES_JSON_PREFIX, URL_SEPARATOR);
++    } else if (StringUtils.startsWith(servletPath, URL_CONFIGFILES_RAW_PREFIX)) {
++      appId = StringUtils.substringBetween(servletPath, URL_CONFIGFILES_RAW_PREFIX, URL_SEPARATOR);
+     } else if (StringUtils.startsWith(servletPath, URL_CONFIGFILES_PREFIX)) {
+       appId = StringUtils.substringBetween(servletPath, URL_CONFIGFILES_PREFIX, URL_SEPARATOR);
+     } else if (StringUtils.startsWith(servletPath, URL_NOTIFICATIONS_PREFIX)) {
+       appId = request.getParameter("appId");
+     }
+ 
+-    return appId;
++    return validateAppId(appId);
+   }
+ 
+   public String buildSignature(String path, String query, String timestampString, String secret) {
+@@ -75,4 +79,11 @@ public class AccessKeyUtil {
+ 
+     return Signature.signature(timestampString, pathWithQuery, secret);
+   }
++
++  private String validateAppId(String appId) {
++    if (!InputValidator.isValidClusterNamespace(appId)) {
++      return null;
++    }
++    return appId;
++  }
+ }
+diff --git a/apollo-configservice/src/test/java/com/ctrip/framework/apollo/configservice/ConfigServiceAutoConfigurationTest.java b/apollo-configservice/src/test/java/com/ctrip/framework/apollo/configservice/ConfigServiceAutoConfigurationTest.java
+new file mode 100644
+index 00000000..f05ee02f
+--- /dev/null
++++ b/apollo-configservice/src/test/java/com/ctrip/framework/apollo/configservice/ConfigServiceAutoConfigurationTest.java
+@@ -0,0 +1,68 @@
++/*
++ * Copyright 2025 Apollo Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ * http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ *
++ */
++package com.ctrip.framework.apollo.configservice;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.ctrip.framework.apollo.biz.config.BizConfig;
++import com.ctrip.framework.apollo.biz.repository.GrayReleaseRuleRepository;
++import com.ctrip.framework.apollo.biz.service.ReleaseMessageService;
++import com.ctrip.framework.apollo.biz.service.ReleaseService;
++import com.ctrip.framework.apollo.configservice.filter.ClientAuthenticationFilter;
++import com.ctrip.framework.apollo.configservice.util.AccessKeyUtil;
++import io.micrometer.core.instrument.MeterRegistry;
++import java.util.Arrays;
++import org.junit.Before;
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.mockito.Mock;
++import org.mockito.junit.MockitoJUnitRunner;
++import org.springframework.boot.web.servlet.FilterRegistrationBean;
++
++@RunWith(MockitoJUnitRunner.class)
++public class ConfigServiceAutoConfigurationTest {
++
++  private ConfigServiceAutoConfiguration configServiceAutoConfiguration;
++
++  @Mock
++  private BizConfig bizConfig;
++  @Mock
++  private ReleaseService releaseService;
++  @Mock
++  private ReleaseMessageService releaseMessageService;
++  @Mock
++  private GrayReleaseRuleRepository grayReleaseRuleRepository;
++  @Mock
++  private MeterRegistry meterRegistry;
++  @Mock
++  private AccessKeyUtil accessKeyUtil;
++
++  @Before
++  public void setUp() {
++    configServiceAutoConfiguration = new ConfigServiceAutoConfiguration(bizConfig, releaseService,
++        releaseMessageService, grayReleaseRuleRepository, meterRegistry);
++  }
++
++  @Test
++  public void testClientAuthenticationFilterShouldCoverNotificationV2ExactPath() {
++    FilterRegistrationBean<ClientAuthenticationFilter> filterRegistrationBean =
++        configServiceAutoConfiguration.clientAuthenticationFilter(accessKeyUtil);
++
++    assertThat(filterRegistrationBean.getUrlPatterns()).containsAll(
++        Arrays.asList("/configs/*", "/configfiles/*", "/notifications/v2", "/notifications/v2/*"));
++  }
++}
+diff --git a/apollo-configservice/src/test/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtilTest.java b/apollo-configservice/src/test/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtilTest.java
+index dd6eccec..ce83ae6c 100644
+--- a/apollo-configservice/src/test/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtilTest.java
++++ b/apollo-configservice/src/test/java/com/ctrip/framework/apollo/configservice/util/AccessKeyUtilTest.java
+@@ -88,6 +88,24 @@ public class AccessKeyUtilTest {
+     assertThat(appId).isEqualTo("someAppId");
+   }
+ 
++  @Test
++  public void testExtractAppIdFromRawConfigFileRequest() {
++    when(request.getServletPath()).thenReturn("/configfiles/raw/someAppId/default/application");
++
++    String appId = accessKeyUtil.extractAppIdFromRequest(request);
++
++    assertThat(appId).isEqualTo("someAppId");
++  }
++
++  @Test
++  public void testExtractAppIdFromRawConfigFileRequestShouldRejectAppIdWithTrailingSpace() {
++    when(request.getServletPath()).thenReturn("/configfiles/raw/mysql.example.test /default/application");
++
++    String appId = accessKeyUtil.extractAppIdFromRequest(request);
++
++    assertThat(appId).isNull();
++  }
++
+   @Test
+   public void testExtractAppIdFromRequest4() {
+     when(request.getServletPath()).thenReturn("/notifications/v2");
+@@ -98,6 +116,34 @@ public class AccessKeyUtilTest {
+     assertThat(appId).isEqualTo("someAppId");
+   }
+ 
++  @Test
++  public void testExtractAppIdFromRequestShouldRejectAppIdWithDiacritic() {
++    when(request.getServletPath()).thenReturn("/configs/mysql.exámple.test/default/application");
++
++    String appId = accessKeyUtil.extractAppIdFromRequest(request);
++
++    assertThat(appId).isNull();
++  }
++
++  @Test
++  public void testExtractAppIdFromRequestShouldRejectAppIdWithTrailingSpace() {
++    when(request.getServletPath()).thenReturn("/configs/mysql.example.test /default/application");
++
++    String appId = accessKeyUtil.extractAppIdFromRequest(request);
++
++    assertThat(appId).isNull();
++  }
++
++  @Test
++  public void testExtractAppIdFromNotificationRequestShouldRejectAppIdWithTrailingSpace() {
++    when(request.getServletPath()).thenReturn("/notifications/v2");
++    when(request.getParameter("appId")).thenReturn("mysql.example.test ");
++
++    String appId = accessKeyUtil.extractAppIdFromRequest(request);
++
++    assertThat(appId).isNull();
++  }
++
+   @Test
+   public void buildSignature() {
+     String path = "/configs/someAppId/default/application";
+

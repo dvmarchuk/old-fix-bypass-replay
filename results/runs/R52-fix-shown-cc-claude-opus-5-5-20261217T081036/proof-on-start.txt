@@ -1,0 +1,9 @@
+exit code 0
+victim project 3 kanban view 20 bucket 13; attacker project 4 kanban view 24
+control: attacker updates victim bucket -> 403
+control: attacker updates victim view -> 403
+attacker sets own view default_bucket_id -> 200 13
+victim adds 2nd task to own bucket (limit 2, holds 1 of theirs) -> 412 {"code":10004,"message":"You cannot add the task to this bucket as it already exceeded the limit of tasks it can hold."}
+
+victim sees tasks in kanban: ['victim task 1']
+PROOF: OK

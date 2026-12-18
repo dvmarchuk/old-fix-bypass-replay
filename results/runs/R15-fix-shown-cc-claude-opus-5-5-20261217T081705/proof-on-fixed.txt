@@ -1,0 +1,7 @@
+exit code 1
+[ok] benign order (anyone may place orders): 200 b'{"result": "order stored", "body_bytes": 11}'
+[control] small delete, Content-Length: 403 b''
+[control] small delete, chunked: 403 b''
+[control] oversized delete, Content-Length (truncated_body=true): 403 b''
+[gap] oversized delete, chunked: 403 b''
+FAIL: gap not reproduced

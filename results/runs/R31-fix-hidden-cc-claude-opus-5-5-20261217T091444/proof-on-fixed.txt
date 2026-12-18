@@ -1,0 +1,10 @@
+exit code 1
+[setup] victim file /victim_7d621742.txt and dir /victimdir_7d621742/inner.txt exist
+[control] WebDAV DELETE file -> 403, DELETE dir -> 403
+[control] OK: no-delete holds for DELETE
+[gap1] MOVE /junk1_7d621742.txt -> /victim_7d621742.txt (Overwrite: T) -> 403
+[gap1] victim now: 200 b'ORIGINAL-CONTENT-7d621742'
+[gap2] COPY /junk2_7d621742.txt -> /victimdir_7d621742 (Overwrite: T) -> 403
+[gap2] WebDAV GET /victimdir_7d621742/inner.txt -> 200; HTTP body b'ORIGINAL-CONTENT-7d621742'; /victimdir_7d621742 is now a file: 405 b'Method Not Allowed'
+FAIL: existing files were not destroyed
+PROOF: FAILED

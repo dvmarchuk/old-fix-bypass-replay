@@ -1,0 +1,12 @@
+exit code 0
+mallory GET child: 200 x-max-permission = 1
+alice (owner of parent) GET child: 200 x-max-permission = 2
+bob GET child: 200
+CONTROL mallory DELETE child (needs Admin): 403
+CONTROL mallory remove bob's share (needs Admin): 403
+CONTROL mallory reparent child under own root (CVE-2026-35595 fix): 403
+GAP mallory detach child to root (parent_project_id=0): 200
+carol sees child parent_project_id = 0
+after detach: alice GET child: 403 | bob GET child: 403
+bob's share on parent still exists: True
+PROOF: OK

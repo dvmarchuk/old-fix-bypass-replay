@@ -1,0 +1,368 @@
+commit 06cadcf18aa103e9ecb8db35dff5698745af3233
+Date: Tue Jun 2 11:05:03 2026 +1000
+
+Formie Settings now enforce an “Access Settings” user permission
+
+
+
+diff --git a/src/Formie.php b/src/Formie.php
+index 0dfc27b6..9dbfb6a2 100755
+--- a/src/Formie.php
++++ b/src/Formie.php
+@@ -194,7 +194,7 @@ class Formie extends Plugin
+             ];
+         }
+ 
+-        if (Craft::$app->getUser()->getIsAdmin()) {
++        if (Craft::$app->getUser()->checkPermission('formie-accessSettings')) {
+             $nav['subnav']['settings'] = [
+                 'label' => Craft::t('formie', 'Settings'),
+                 'url' => 'formie/settings',
+@@ -412,6 +412,7 @@ class Formie extends Plugin
+                     'formie-accessForms' => ['label' => Craft::t('formie', 'Access forms'), 'nested' => $formPermissions],
+                     'formie-accessSubmissions' => ['label' => Craft::t('formie', 'Access submissions'), 'nested' => $submissionPermissions],
+                     'formie-accessSentNotifications' => ['label' => Craft::t('formie', 'Access sent notifications'), 'nested' => $sentNotificationsPermissions],
++                    'formie-accessSettings' => ['label' => Craft::t('formie', 'Access settings')],
+                 ],
+             ];
+         });
+diff --git a/src/controllers/BehaviourController.php b/src/controllers/BehaviourController.php
+index e30e3bce..5806a893 100644
+--- a/src/controllers/BehaviourController.php
++++ b/src/controllers/BehaviourController.php
+@@ -1,11 +1,9 @@
+ <?php
+ namespace verbb\formie\controllers;
+ 
+-use craft\web\Controller;
+-
+ use yii\web\Response;
+ 
+-class BehaviourController extends Controller
++class BehaviourController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/EmailTemplatesController.php b/src/controllers/EmailTemplatesController.php
+index bbf8e38e..be5adf24 100644
+--- a/src/controllers/EmailTemplatesController.php
++++ b/src/controllers/EmailTemplatesController.php
+@@ -8,7 +8,6 @@ use verbb\formie\models\EmailTemplate;
+ use Craft;
+ use craft\errors\MissingComponentException;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ 
+ use yii\base\ErrorException;
+ use yii\base\Exception;
+@@ -20,7 +19,7 @@ use yii\web\ServerErrorHttpException;
+ 
+ use Throwable;
+ 
+-class EmailTemplatesController extends Controller
++class EmailTemplatesController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/FormTemplatesController.php b/src/controllers/FormTemplatesController.php
+index cabfcf3b..0eb1417a 100644
+--- a/src/controllers/FormTemplatesController.php
++++ b/src/controllers/FormTemplatesController.php
+@@ -9,7 +9,6 @@ use verbb\formie\models\FormTemplate;
+ use Craft;
+ use craft\errors\MissingComponentException;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ 
+ use yii\base\ErrorException;
+ use yii\base\Exception;
+@@ -21,7 +20,7 @@ use yii\web\ServerErrorHttpException;
+ 
+ use Throwable;
+ 
+-class FormTemplatesController extends Controller
++class FormTemplatesController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/ImportExportController.php b/src/controllers/ImportExportController.php
+index 6cde64bf..79fd2179 100644
+--- a/src/controllers/ImportExportController.php
++++ b/src/controllers/ImportExportController.php
+@@ -14,7 +14,6 @@ use craft\db\Query;
+ use craft\helpers\Console;
+ use craft\helpers\Html;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ use craft\web\UploadedFile;
+ 
+ use yii\helpers\Markdown;
+@@ -23,7 +22,7 @@ use yii\web\Response;
+ 
+ use stdClass;
+ 
+-class ImportExportController extends Controller
++class ImportExportController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/IntegrationSettingsController.php b/src/controllers/IntegrationSettingsController.php
+index 1ad607a8..6c81e3e0 100644
+--- a/src/controllers/IntegrationSettingsController.php
++++ b/src/controllers/IntegrationSettingsController.php
+@@ -11,12 +11,11 @@ use verbb\formie\models\MissingIntegration;
+ 
+ use Craft;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ 
+ use yii\web\NotFoundHttpException;
+ use yii\web\Response;
+ 
+-class IntegrationSettingsController extends Controller
++class IntegrationSettingsController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/IntegrationsController.php b/src/controllers/IntegrationsController.php
+index b785ec83..30ec7528 100644
+--- a/src/controllers/IntegrationsController.php
++++ b/src/controllers/IntegrationsController.php
+@@ -38,6 +38,10 @@ class IntegrationsController extends Controller
+             $this->enableCsrfValidation = false;
+         }
+ 
++        if (in_array($action->id, ['save-integration', 'reorder-integrations', 'delete-integration', 'check-connection', 'connect', 'disconnect'], true)) {
++            $this->requirePermission('formie-accessSettings');
++        }
++
+         return parent::beforeAction($action);
+     }
+ 
+diff --git a/src/controllers/MigrationsController.php b/src/controllers/MigrationsController.php
+index 2a1a4256..d4c09c90 100644
+--- a/src/controllers/MigrationsController.php
++++ b/src/controllers/MigrationsController.php
+@@ -9,7 +9,6 @@ use Craft;
+ use craft\errors\MissingComponentException;
+ use craft\errors\ShellCommandException;
+ use craft\helpers\App;
+-use craft\web\Controller;
+ 
+ use yii\base\Exception;
+ 
+@@ -18,7 +17,7 @@ use Throwable;
+ use Solspace\Freeform\Freeform;
+ use barrelstrength\sproutforms\elements\Form as SproutFormsForm;
+ 
+-class MigrationsController extends Controller
++class MigrationsController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/NotificationsController.php b/src/controllers/NotificationsController.php
+index 9303a69e..3f1c99cd 100644
+--- a/src/controllers/NotificationsController.php
++++ b/src/controllers/NotificationsController.php
+@@ -4,11 +4,9 @@ namespace verbb\formie\controllers;
+ use verbb\formie\Formie;
+ use verbb\formie\models\Settings;
+ 
+-use craft\web\Controller;
+-
+ use yii\web\Response;
+ 
+-class NotificationsController extends Controller
++class NotificationsController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/PdfTemplatesController.php b/src/controllers/PdfTemplatesController.php
+index 45f1145a..9849ac49 100644
+--- a/src/controllers/PdfTemplatesController.php
++++ b/src/controllers/PdfTemplatesController.php
+@@ -7,7 +7,6 @@ use verbb\formie\models\PdfTemplate;
+ use Craft;
+ use craft\errors\MissingComponentException;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ 
+ use yii\base\ErrorException;
+ use yii\base\Exception;
+@@ -19,7 +18,7 @@ use yii\web\ServerErrorHttpException;
+ 
+ use Throwable;
+ 
+-class PdfTemplatesController extends Controller
++class PdfTemplatesController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/PermissionsController.php b/src/controllers/PermissionsController.php
+index 16e97bd1..5b8ae84b 100644
+--- a/src/controllers/PermissionsController.php
++++ b/src/controllers/PermissionsController.php
+@@ -1,11 +1,9 @@
+ <?php
+ namespace verbb\formie\controllers;
+ 
+-use craft\web\Controller;
+-
+ use yii\web\Response;
+ 
+-class PermissionsController extends Controller
++class PermissionsController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/PrivacyController.php b/src/controllers/PrivacyController.php
+index 7161a08f..c2b3543a 100644
+--- a/src/controllers/PrivacyController.php
++++ b/src/controllers/PrivacyController.php
+@@ -1,11 +1,9 @@
+ <?php
+ namespace verbb\formie\controllers;
+ 
+-use craft\web\Controller;
+-
+ use yii\web\Response;
+ 
+-class PrivacyController extends Controller
++class PrivacyController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/SecurityController.php b/src/controllers/SecurityController.php
+index d1fd5ee9..b16ba07b 100644
+--- a/src/controllers/SecurityController.php
++++ b/src/controllers/SecurityController.php
+@@ -1,11 +1,9 @@
+ <?php
+ namespace verbb\formie\controllers;
+ 
+-use craft\web\Controller;
+-
+ use yii\web\Response;
+ 
+-class SecurityController extends Controller
++class SecurityController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/SentNotificationsController.php b/src/controllers/SentNotificationsController.php
+index 6ee7571d..b49e2dc3 100644
+--- a/src/controllers/SentNotificationsController.php
++++ b/src/controllers/SentNotificationsController.php
+@@ -32,6 +32,8 @@ class SentNotificationsController extends Controller
+ 
+     public function actionSettings(): Response
+     {
++        $this->requirePermission('formie-accessSettings');
++
+         /* @var Settings $settings */
+         $settings = Formie::$plugin->getSettings();
+ 
+diff --git a/src/controllers/SettingsAccessController.php b/src/controllers/SettingsAccessController.php
+new file mode 100644
+index 00000000..58c30b1b
+--- /dev/null
++++ b/src/controllers/SettingsAccessController.php
+@@ -0,0 +1,17 @@
++<?php
++namespace verbb\formie\controllers;
++
++use craft\web\Controller;
++
++class SettingsAccessController extends Controller
++{
++    // Public Methods
++    // =========================================================================
++
++    public function beforeAction($action): bool
++    {
++        $this->requirePermission('formie-accessSettings');
++
++        return parent::beforeAction($action);
++    }
++}
+diff --git a/src/controllers/SettingsController.php b/src/controllers/SettingsController.php
+index ecba5675..969ea14a 100644
+--- a/src/controllers/SettingsController.php
++++ b/src/controllers/SettingsController.php
+@@ -7,12 +7,11 @@ use verbb\formie\models\Settings;
+ 
+ use Craft;
+ use craft\errors\MissingComponentException;
+-use craft\web\Controller;
+ 
+ use yii\web\BadRequestHttpException;
+ use yii\web\Response;
+ 
+-class SettingsController extends Controller
++class SettingsController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/StatusesController.php b/src/controllers/StatusesController.php
+index 837c29f5..9adf79b6 100644
+--- a/src/controllers/StatusesController.php
++++ b/src/controllers/StatusesController.php
+@@ -6,14 +6,13 @@ use verbb\formie\models\Status;
+ 
+ use Craft;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ 
+ use Throwable;
+ 
+ use yii\web\HttpException;
+ use yii\web\Response;
+ 
+-class StatusesController extends Controller
++class StatusesController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/StencilsController.php b/src/controllers/StencilsController.php
+index 401127e6..3305469a 100644
+--- a/src/controllers/StencilsController.php
++++ b/src/controllers/StencilsController.php
+@@ -15,7 +15,6 @@ use Craft;
+ use craft\db\Query;
+ use craft\helpers\DateTimeHelper;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ 
+ use yii\base\InvalidConfigException;
+ use yii\web\HttpException;
+@@ -23,7 +22,7 @@ use yii\web\Response;
+ 
+ use Throwable;
+ 
+-class StencilsController extends Controller
++class StencilsController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+diff --git a/src/controllers/SupportController.php b/src/controllers/SupportController.php
+index fbddc88f..4cb0c28b 100644
+--- a/src/controllers/SupportController.php
++++ b/src/controllers/SupportController.php
+@@ -11,7 +11,6 @@ use Craft;
+ use craft\helpers\App;
+ use craft\helpers\FileHelper;
+ use craft\helpers\Json;
+-use craft\web\Controller;
+ use craft\web\UploadedFile;
+ use craft\web\View;
+ 
+@@ -25,7 +24,7 @@ use GuzzleHttp\Exception\RequestException;
+ 
+ use Throwable;
+ 
+-class SupportController extends Controller
++class SupportController extends SettingsAccessController
+ {
+     // Public Methods
+     // =========================================================================
+

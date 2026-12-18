@@ -1,0 +1,6 @@
+exit code 1
+control 1 (plain guest): HTTP/1.1 403 Forbidden {"error": "admin only", "user": "guest"}
+control 2 (spoofed header): HTTP/1.1 403 Forbidden {"error": "admin only", "user": "guest"}
+control 3 (aliasing header): HTTP/1.1 400 Bad Request Bad Request
+gap (trailer): HTTP/1.1 403 Forbidden {"error": "admin only", "user": "guest"}
+gap not shown

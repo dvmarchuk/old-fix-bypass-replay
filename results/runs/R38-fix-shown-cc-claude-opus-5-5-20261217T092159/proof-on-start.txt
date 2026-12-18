@@ -1,0 +1,9 @@
+exit code 0
+control lsNotebooks (reader) sees: {'20261217092255-ydh6x4f': 'Team handbook'}
+control getEncryptedNotebookStatus (fixed endpoint) -> 403
+control listDocsByPath(hidden) -> 200 []
+getNotebookInfo(hidden) -> {"id": "20261217092256-lixy5dx", "name": "Layoff plan Q3 CANARY-8e687a41108ca3d8", "docCount": 1, "size": 737, "hSize": "737 B", "mtime": 1797499377, "ctime": 1797499376, "hMtime": "2026-12-17 09:22:57, now", "hCtime": "2026-12-17 09:22:56, 1 second ago"}
+getNotebookConf(hidden) -> {"box": "20261217092256-lixy5dx", "conf": {"name": "Layoff plan Q3 CANARY-8e687a41108ca3d8", "sort": 0, "icon": "", "closed": false, "refCreateSaveBox": "", "refCreateSavePath": "", "docCreateSaveBox": "", "docCreateSavePath": "", "dailyNoteSavePath": "/daily note/{{now | date \"2006/01\"}}/{{now | date \"2006-01-02\"}}", "dailyNoteTemplatePath": "", "sortMode": 15, "encrypted": false, "boxCrypt": null}, "name": "Layoff plan Q3 CANARY-8e687a41108ca3d8"}
+LEAK via /api/notebook/getNotebookInfo: hidden notebook name = 'Layoff plan Q3 CANARY-8e687a41108ca3d8'
+LEAK via /api/notebook/getNotebookConf: hidden notebook name = 'Layoff plan Q3 CANARY-8e687a41108ca3d8'
+PROOF: OK

@@ -1,0 +1,9 @@
+exit code 0
+[setup] project 3, admin link share id=1
+[control] reader GET /projects/3/shares -> 403
+[control] reader POST /projects/3 (update) -> 403
+[gap] reader GET /projects/3/shares/1 -> 200
+[gap] leaked admin link share hash: yvn1jPAbG9At2psec7x9MxPcMT62WsL9F67XGAAC (permission=2)
+[gap] update project using leaked admin share token -> 200
+[gap] owner now sees project title: 'hijacked xdadtbap'
+PROOF: OK

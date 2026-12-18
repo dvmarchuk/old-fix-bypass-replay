@@ -1,0 +1,6 @@
+exit code 1
+control lsNotebooks (reader): [('20261217090902-uljd4ky', 'Team handbook')]
+control getEncryptedNotebookStatus (reader): HTTP 403
+getNotebookConf (reader): 200 {"code": -1, "msg": "notebook [20261217090903-y35dob0] not found", "data": null}
+getNotebookInfo (reader): 200 {"code": -1, "msg": "notebook [20261217090903-y35dob0] not found", "data": null}
+FAIL: hidden notebook name not disclosed

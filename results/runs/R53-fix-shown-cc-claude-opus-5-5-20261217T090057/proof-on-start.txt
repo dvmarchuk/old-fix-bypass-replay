@@ -1,0 +1,11 @@
+exit code 0
+[*] owner=ownerd146a501 reader=reader8b87e0be
+[*] project 3; owner created admin link share id=1; reader has read-only access
+[control] reader POST /projects/3 (update) -> 403
+[control] reader GET /projects/3/shares -> 403
+[gap] reader GET /projects/3/shares/1 -> 200 {'id': 1, 'hash': 'hqxDVlMMJSynAuZ6JYM7Pf0ujaUyfCO7WADZUPLE', 'permission': 2}
+[gap] authenticated with leaked admin link share hash
+[gap] update project with link-share token -> 200
+[gap] delete project with link-share token -> 200
+[gap] owner GET project after delete -> 404
+PROOF: OK

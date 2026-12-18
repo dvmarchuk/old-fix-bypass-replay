@@ -1,0 +1,7 @@
+exit code 0
+[setup] alias content id=2 (content type 26) holds 'PROOF-SECRET-b4495da2f13d'; user 'proofstaffb4495da2f13d' is staff with no permissions
+[control] alias admin changelist -> 403; structure endpoint (fixed in 5.0.9) -> 404
+[gap] preview endpoint /en/admin/cms/placeholder/object/26/preview/2/ -> 200, marker present: True
+[gap] edit endpoint /en/admin/cms/placeholder/object/26/edit/2/ -> 200, marker present: True
+[info] anonymous preview -> 302
+PROOF: OK

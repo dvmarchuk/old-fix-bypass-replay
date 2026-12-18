@@ -1,0 +1,9 @@
+exit code 0
+admin-only children ranks before: draft {'kt31ymkaktb9w71907f7u2t4': 0, 'x9d75qcg2n8zvcncv01vs2rs': 1, 'qnn4a7a7gxzhnfmwvjtudqhc': 2} published {'kt31ymkaktb9w71907f7u2t4': 0, 'x9d75qcg2n8zvcncv01vs2rs': 1, 'qnn4a7a7gxzhnfmwvjtudqhc': 2}
+control 1: editor PATCH on admin-only page -> 404
+control 2: editor insert into restricted section (before admin child) -> 404
+control 3: editor cross-parent move into restricted section (the fixed bug) -> 403
+gap: editor same-parent move of editable child to firstChild -> 200
+admin-only children ranks after:  draft {'qnn4a7a7gxzhnfmwvjtudqhc': 1, 'kt31ymkaktb9w71907f7u2t4': 2, 'x9d75qcg2n8zvcncv01vs2rs': 3} published {'qnn4a7a7gxzhnfmwvjtudqhc': 0, 'kt31ymkaktb9w71907f7u2t4': 2, 'x9d75qcg2n8zvcncv01vs2rs': 3}
+editor (no edit/create rights on board-page) rewrote the rank of two admin-only pages
+PROOF: OK

@@ -1,0 +1,5 @@
+exit code 0
+[control] /api/events with Origin http://evil.example: HTTP/1.1 403 Forbidden
+[gap] /%61pi/events with Origin http://evil.example: HTTP/1.1 101 Switching Protocols
+[gap] foreign-origin websocket received: {"Type":"new","Data":{"ID":"5J5MjHj9FftQzUD89Q3jce","MessageID":"1PFay3MoEPvBEsUkeCErnt@mailpit","Read":false,"From":{"Name":"","Address":"alice@example.com"},"To":[{"Name":"","Address":"bob@example.com"}],"Cc":[],"Bcc":[],"ReplyTo":[],"Subject":"Password reset SECRET-50077f444e794db595c4c7404b4f5658","Created":"2026-12-17T08:14:18.003987941Z","Username":"","Tags":[],"Size":459,"Attachments":0,"Sn
+PROOF: OK

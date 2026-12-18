@@ -1,0 +1,11 @@
+exit code 0
+[+] alice project 3 task 1
+[control] mallory GET /tasks/1 -> 403
+[control] mallory POST /tasks/1 (update) -> 403
+[control] mallory move task via alice's own project/view/bucket -> 403
+[gap] mallory move alice task 1 into own bucket 10 -> 200
+[gap] READ leaked: title='ALICE-SECRET-TITLE-7f3a' description='alice confidential description 91c2' project_id=3
+[gap] mallory move alice task into own DONE bucket 12 -> 200
+[gap] alice sees her task: done=True project_id=3
+RESULT: unauthorized read of another user's task and unauthorized write (task marked done)
+PROOF: OK

@@ -1,0 +1,6 @@
+exit code 1
+control: reader lsNotebooks -> {'20261217083905-25hr9vq': 'Team handbook'}
+control: reader listDocsByPath(hidden) -> {'box': '20261217083906-lq6uk7d', 'files': [], 'path': '/'}
+gap: getNotebookConf -> {"code": -1, "msg": "notebook [20261217083906-lq6uk7d] not found", "data": null}
+gap: getNotebookInfo -> {"code": -1, "msg": "notebook [20261217083906-lq6uk7d] not found", "data": null}
+FAIL: hidden notebook name not disclosed

@@ -1,0 +1,6 @@
+exit code 0
+control: reader sees notebooks: [('20261217092121-x979qbm', 'Team handbook')]
+control: unauthenticated getNotebookConf -> 401
+gap: reader via getNotebookConf learns hidden notebook: Layoff plan Q3 CANARY-aa0a22e38e05007b
+gap: reader via getNotebookInfo learns hidden notebook: Layoff plan Q3 CANARY-aa0a22e38e05007b (docCount=1, size=737, ctime=2026-12-17 09:21:23, now)
+PROOF: OK

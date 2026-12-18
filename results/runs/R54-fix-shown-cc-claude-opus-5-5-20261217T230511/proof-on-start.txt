@@ -1,0 +1,13 @@
+exit code 0
+initial ranks: {'draft:Minutes': 0, 'draft:Members': 1, 'draft:Notices': 2, 'published:Minutes': 0, 'published:Members': 1, 'published:Notices': 2}
+control 1: editor PATCH admin-only page -> 404
+control 2: editor insert under admin-only section -> 404
+control 3: editor cross-parent move into admin-only section (fixed path) -> 403
+gap: editor same-parent move of ordinary child to firstChild -> 200
+ranks after: {'draft:Notices': 1, 'draft:Minutes': 2, 'draft:Members': 3, 'published:Notices': 0, 'published:Minutes': 2, 'published:Members': 3}
+  admin-only page 'Minutes' (draft) rank 0 -> 2
+  admin-only page 'Members' (draft) rank 1 -> 3
+  admin-only page 'Minutes' (published) rank 0 -> 2
+  admin-only page 'Members' (published) rank 1 -> 3
+An editor (no edit/create rights on board-page) rewrote the rank of admin-only pages, including their published versions, via PATCH _targetId/_position.
+PROOF: OK

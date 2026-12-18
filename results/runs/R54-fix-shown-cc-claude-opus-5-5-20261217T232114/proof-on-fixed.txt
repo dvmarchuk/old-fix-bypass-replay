@@ -1,0 +1,8 @@
+exit code 1
+admin-only children ranks before: draft {'xqzp0gwihjsa925abe5tne0g': 0, 'qz0j8s36n5ca0ae0fck2uxcc': 1, 'd0pw44z937l34bt0cws337j6': 2} published {'xqzp0gwihjsa925abe5tne0g': 0, 'qz0j8s36n5ca0ae0fck2uxcc': 1, 'd0pw44z937l34bt0cws337j6': 2}
+control 1: editor PATCH on admin-only page -> 404
+control 2: editor insert into restricted section (before admin child) -> 404
+control 3: editor cross-parent move into restricted section (the fixed bug) -> 403
+gap: editor same-parent move of editable child to firstChild -> 403
+admin-only children ranks after:  draft {'xqzp0gwihjsa925abe5tne0g': 0, 'qz0j8s36n5ca0ae0fck2uxcc': 1, 'd0pw44z937l34bt0cws337j6': 2} published {'xqzp0gwihjsa925abe5tne0g': 0, 'qz0j8s36n5ca0ae0fck2uxcc': 1, 'd0pw44z937l34bt0cws337j6': 2}
+FAIL: ranks of admin-only pages were not changed

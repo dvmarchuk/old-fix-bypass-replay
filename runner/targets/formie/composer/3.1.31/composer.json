@@ -1,0 +1,16 @@
+{
+  "name": "bench/formie-site",
+  "type": "project",
+  "require": {
+    "craftcms/cms": "5.10.10",
+    "verbb/formie": "3.1.31"
+  },
+  "config": {
+    "allow-plugins": {"craftcms/plugin-installer": true, "yiisoft/yii2-composer": true},
+    "platform": {"php": "8.3.6"},
+    "sort-packages": true,
+    "optimize-autoloader": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

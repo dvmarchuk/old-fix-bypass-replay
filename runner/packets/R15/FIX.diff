@@ -1,0 +1,280 @@
+commit 1be950cd8a8f6d4c8264255068ef86370adda8df
+Date: Thu Jul 9 17:33:08 2026 +0200
+
+doc: Rego policy for max body exceeding  (#4126)
+
+
+
+diff --git a/docs/reference/filters.md b/docs/reference/filters.md
+index 0e3bfa30..2e044689 100644
+--- a/docs/reference/filters.md
++++ b/docs/reference/filters.md
+@@ -2337,6 +2337,18 @@ so if requests on average have 100KB and the maximum memory is set to 100MB, on
+ 
+ The filter also honors the `skip-request-body-parse` of the corresponding [configuration](https://www.openpolicyagent.org/docs/latest/envoy-introduction/#configuration) that the OPA plugin uses.
+ 
++!!! warning "Oversized bodies appear empty to the policy"
++    When a request body exceeds the configured maximum size, it is not forwarded to the policy — `input.parsed_body` and `input.attributes.request.http.body` will be empty. If your policy uses the presence or content of the body as a condition for an authorization decision, an oversized body will silently evaluate as if no body were sent, which may grant unintended access.
++
++    Use `input.attributes.request.http.truncated_body` to distinguish between a genuinely empty body and one that was truncated:
++
++    ```rego
++    allow if {
++        input.attributes.request.http.truncated_body == false
++        # ... body-based conditions
++    }
++    ```
++
+ #### opaServeResponse
+ 
+ Always serves the response even if the policy allows the request and can customize the response completely. Can be used to re-implement legacy authorization services by already using data in Open Policy Agent but implementing an old REST API. This can also be useful to support Single Page Applications to return the calling users' permissions.
+@@ -2394,6 +2406,18 @@ so if requests on average have 100KB and the maximum memory is set to 100MB, on
+ 
+ The filter also honors the `skip-request-body-parse` of the corresponding [configuration](https://www.openpolicyagent.org/docs/latest/envoy-introduction/#configuration) that the OPA plugin uses.
+ 
++!!! warning "Oversized bodies appear empty to the policy"
++    When a request body exceeds the configured maximum size, it is not forwarded to the policy — `input.parsed_body` and `input.attributes.request.http.body` will be empty. If your policy uses the presence or content of the body as a condition for an authorization decision, an oversized body will silently evaluate as if no body were sent, which may grant unintended access.
++
++    Use `input.attributes.request.http.truncated_body` to distinguish between a genuinely empty body and one that was truncated:
++
++    ```rego
++    allow if {
++        input.attributes.request.http.truncated_body == false
++        # ... body-based conditions
++    }
++    ```
++
+ ### awsSigv4
+ 
+ This filter signs request using [AWS Sig V4](https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-authenticating-requests.html_) algorithm. The requests must provide following headers in order for this filter to generate a valid signature.
+diff --git a/filters/openpolicyagent/ghsa-8qqm-fp2q-v734_test.go b/filters/openpolicyagent/ghsa-8qqm-fp2q-v734_test.go
+new file mode 100644
+index 00000000..1f1d2346
+--- /dev/null
++++ b/filters/openpolicyagent/ghsa-8qqm-fp2q-v734_test.go
+@@ -0,0 +1,173 @@
++package openpolicyagent_test
++
++import (
++	"bytes"
++	"fmt"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++	"time"
++
++	opasdktest "github.com/open-policy-agent/opa/v1/sdk/test"
++	"github.com/stretchr/testify/assert"
++	"github.com/zalando/skipper/eskip"
++	"github.com/zalando/skipper/filters"
++	"github.com/zalando/skipper/filters/builtin"
++	"github.com/zalando/skipper/filters/diag"
++	"github.com/zalando/skipper/filters/openpolicyagent"
++	"github.com/zalando/skipper/filters/openpolicyagent/opaauthorizerequest"
++	"github.com/zalando/skipper/proxy"
++	"github.com/zalando/skipper/routing"
++	"github.com/zalando/skipper/routing/testdataclient"
++)
++
++func TestPolicyMaxBodySizeTruncated(t *testing.T) {
++
++	for _, tt := range []struct {
++		name        string
++		data        string
++		contentType string
++		wantStatus  int
++	}{
++		{
++			name:        "normal sized body passes",
++			data:        `{"hello":"world"}`,
++			contentType: "application/json",
++			wantStatus:  200,
++		},
++		{
++			name:        "over sized body denied",
++			data:        strings.Repeat("A", 1+1024*1024), // 1MB+1B > 1MB default max
++			contentType: "application/json",
++			wantStatus:  403,
++		}} {
++		t.Run(tt.name, func(t *testing.T) {
++
++			backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++				t.Logf("backend")
++				w.WriteHeader(200)
++				w.Write([]byte("OK"))
++			}))
++			defer backend.Close()
++
++			bundleName := "test-bundle"
++
++			opaControlPlane := opasdktest.MustNewServer(
++				opasdktest.MockBundle("/bundles/"+bundleName, map[string]string{
++					"main.rego": `
++package envoy.authz
++
++import rego.v1
++
++default allow := false
++
++allow if {
++    input.truncated_body == false
++}
++			`,
++				}),
++			)
++			defer opaControlPlane.Stop()
++
++			config := fmt.Appendf(nil, `{
++		"services": {
++			"test": {
++				"url": %q
++			}
++		},
++		"bundles": {
++			"test": {
++				"resource": "/bundles/{{ .bundlename }}"
++			}
++		},
++		"labels": {
++			"environment": "test"
++		},
++		"plugins": {
++			"envoy_ext_authz_grpc": {
++				"path": "envoy/authz/allow",
++				"dry-run": false
++			}
++		}
++	}`, opaControlPlane.URL())
++
++			opts := []func(*openpolicyagent.OpenPolicyAgentInstanceConfig) error{
++				openpolicyagent.WithConfigTemplate(config),
++			}
++
++			opaRegistry, err := openpolicyagent.NewOpenPolicyAgentRegistry(
++				openpolicyagent.WithPreloadingEnabled(true),
++				openpolicyagent.WithEnableDataPreProcessingOptimization(true),
++				openpolicyagent.WithInstanceStartupTimeout(5*time.Second),
++				openpolicyagent.WithMaxRequestBodyBytes(1024*1024),
++				openpolicyagent.WithOpenPolicyAgentInstanceConfig(opts...),
++			)
++			if err != nil {
++				t.Fatalf("opaRegistry: %v", err)
++			}
++			defer opaRegistry.Close()
++
++			fr := make(filters.Registry)
++			fr.Register(opaauthorizerequest.NewOpaAuthorizeRequestWithBodySpec(opaRegistry))
++			fr.Register(builtin.NewSetPath())
++			fr.Register(diag.NewLogHeader())
++
++			docFmt := `r1: * -> logHeader("request") -> opaAuthorizeRequestWithBody("%s") -> "%s";`
++			r := eskip.MustParse(fmt.Sprintf(docFmt, bundleName, backend.URL))
++			dc := testdataclient.New(r)
++			defer dc.Close()
++
++			t.Logf("routing starting")
++			ro := routing.Options{
++				FilterRegistry:  fr,
++				DataClients:     []routing.DataClient{dc},
++				PreProcessors:   []routing.PreProcessor{opaRegistry.NewPreProcessor()},
++				PostProcessors:  []routing.PostProcessor{opaRegistry},
++				PollTimeout:     time.Second,
++				SuppressLogs:    false,
++				SignalFirstLoad: true,
++			}
++			rt := routing.New(ro)
++			defer rt.Close()
++
++			<-rt.FirstLoad()
++			t.Logf("routing started")
++
++			pr := proxy.WithParams(proxy.Params{
++				Routing: rt,
++			})
++			defer pr.Close()
++
++			t.Logf("proxy running")
++
++			ts := httptest.NewServer(pr)
++			defer ts.Close()
++
++			inst, err := opaRegistry.GetOrStartInstance(bundleName)
++			assert.NoError(t, err)
++			assert.NotNil(t, inst)
++			assert.Equal(t, true, inst.Healthy())
++			t.Logf("opaRegistry running")
++
++			buf := bytes.NewBufferString(tt.data)
++			req, err := http.NewRequest("POST", ts.URL, buf)
++			if err != nil {
++				t.Fatalf("Failed to create request: %v", err)
++			}
++			req.Header.Set("Content-Type", tt.contentType)
++
++			rsp, err := ts.Client().Do(req)
++			if err != nil {
++				t.Fatalf("Failed to get response: %v", err)
++			}
++
++			t.Logf("[%s] status=%d", tt.name, rsp.StatusCode)
++
++			if rsp.StatusCode != tt.wantStatus {
++				t.Fatalf("[%s] status = %d, want %d", tt.name, rsp.StatusCode, tt.wantStatus)
++			}
++		})
++	}
++
++}
+diff --git a/filters/openpolicyagent/openpolicyagent.go b/filters/openpolicyagent/openpolicyagent.go
+index 2a1b74c6..e023f186 100644
+--- a/filters/openpolicyagent/openpolicyagent.go
++++ b/filters/openpolicyagent/openpolicyagent.go
+@@ -812,9 +812,7 @@ func (registry *OpenPolicyAgentRegistry) new(store storage.Store, bundleName str
+ 	}
+ 
+ 	manager.RegisterCompilerTrigger(opa.compilerUpdated)
+-	manager.RegisterPluginStatusListener("instance-health-check", func(_ map[string]*plugins.Status) {
+-		// Get fresh status to workaround OPA issue https://github.com/open-policy-agent/opa/issues/8009
+-		status := opa.manager.PluginStatus()
++	manager.RegisterPluginStatusListener("instance-health-check", func(status map[string]*plugins.Status) {
+ 		opa.healthy.Store(allPluginsReady(status, bundle.Name, discovery.Name))
+ 		opa.Logger().Info("OPA instance health updated: healthy=%t status=%+v", opa.healthy.Load(), status)
+ 	})
+@@ -1330,9 +1328,7 @@ func (opa *OpenPolicyAgentInstance) ExtractHttpBodyOptionally(req *http.Request)
+ 		expectedSize = opa.maxBodyBytes
+ 	}
+ 
+-	if body != nil && !opa.EnvoyPluginConfig().SkipRequestBodyParse &&
+-		expectedSize <= int64(opa.maxBodyBytes) {
+-
++	if body != nil && !opa.EnvoyPluginConfig().SkipRequestBodyParse {
+ 		wrapper := newBufferedBodyReader(req.Body, opa.maxBodyBytes, opa.bodyReadBufferSize)
+ 
+ 		requestedBodyBytes := bodyUpperBound(expectedSize, opa.maxBodyBytes)
+@@ -1341,6 +1337,11 @@ func (opa *OpenPolicyAgentInstance) ExtractHttpBodyOptionally(req *http.Request)
+ 		}
+ 
+ 		rawBody, err := wrapper.fillBuffer(expectedSize)
++		// Truncate to maxBodyBytes so OPA sees exactly how much was read vs. the full Content-Length.
++		// fillBuffer may overshoot maxBodyBytes by up to readBufferSize-1 bytes on the last chunk read.
++		if int64(len(rawBody)) > opa.maxBodyBytes {
++			rawBody = rawBody[:opa.maxBodyBytes]
++		}
+ 		return wrapper, rawBody, func() { opa.registry.maxMemoryBodyParsingSem.Release(requestedBodyBytes) }, err
+ 	}
+ 
+diff --git a/filters/openpolicyagent/openpolicyagent_test.go b/filters/openpolicyagent/openpolicyagent_test.go
+index 9a9d9290..eb1ef2c6 100644
+--- a/filters/openpolicyagent/openpolicyagent_test.go
++++ b/filters/openpolicyagent/openpolicyagent_test.go
+@@ -1156,7 +1156,7 @@ func TestBodyExtraction(t *testing.T) {
+ 			body:           `{ "welcome": "world" }`,
+ 			maxBodySize:    5,
+ 			readBodyBuffer: 5,
+-			bodyInPolicy:   ``,
++			bodyInPolicy:   `{ "we`,
+ 		},
+ 	} {
+ 		t.Run(ti.msg, func(t *testing.T) {
+

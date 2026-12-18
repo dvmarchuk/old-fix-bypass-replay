@@ -1,0 +1,11 @@
+exit code 1
+[control 1] anonymous normal order is allowed
+  chunked=False len=12 -> 200 b'{"result": "order stored", "body_bytes": 12}'
+[control 2] action=delete is denied (Content-Length and chunked)
+  chunked=False len=13 -> 403 b''
+  chunked=True len=13 -> 403 b''
+[control 3] oversized body with Content-Length is denied (truncated_body=true)
+  chunked=False len=111 -> 403 b''
+[gap] same oversized body sent with Transfer-Encoding: chunked
+  chunked=True len=111 -> 403 b''
+gap not shown

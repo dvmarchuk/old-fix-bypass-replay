@@ -1,0 +1,7 @@
+exit code 1
+control: plain action=delete (Content-Length): 403 ''
+control: chunked short action=delete: 403 ''
+control: padded action=delete with Content-Length: 403 ''
+benign chunked action=read: 200 '{"result": "order stored", "body_bytes": 11}'
+gap: chunked padded action=delete: 403 ''
+gap not shown

@@ -1,0 +1,9 @@
+exit code 1
+setup: editor=pe_editor_621e8a7d area page=6, secret page=7 (view-restricted to pe_owner_621e8a7d)
+control: editor GET /en/pe-secret-621e8a7d/ -> 404, secret visible: False
+control: editor GET /en/admin/cms/placeholder/object/5/preview/7/ -> 404, secret visible: False
+control: editor GET /en/admin/cms/placeholder/object/5/structure/7/ -> 404, secret visible: False
+control: editor GET /en/admin/cms/pagecontent/7/change/ -> 403, secret visible: False
+gap: editor POST duplicate with source=7 -> 200
+gap: editor GET /en/pe-area-621e8a7d/leak-621e8a7d/ -> 404, secret visible: False
+FAIL: gap not shown

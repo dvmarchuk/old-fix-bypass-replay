@@ -1,0 +1,13 @@
+exit code 1
+victim user id=2 owns bot id=3 (bot-vewyjjq0)
+control: attacker user GET victim bot -> 403
+control: attacker user UPDATE victim bot -> 403
+control: attacker user GET /user/bots -> 200 []
+link share id=2 (read-only, on attacker's own project) == victim user id=2
+link share GET /user/bots -> 403 {'code': 1, 'message': "You're not allowed to do this."}
+link share GET /user/bots/3 -> 403
+link share UPDATE victim bot -> 403 {'code': 0, 'message': 'Forbidden'}
+victim now sees: [{'status': 0, 'id': 3, 'name': 'Victim bot', 'username': 'bot-vewyjjq0', 'bot_owner_id': 2, 'created': '2026-12-17T09:16:03Z', 'updated': '2026-12-17T09:16:03Z'}, {'status': 0, 'id': 4, 'name': 'Victim bot 2', 'username': 'bot-wewyjjq0', 'bot_owner_id': 2, 'created': '2026-12-17T09:16:03Z', 'updated': '2026-12-17T09:16:03Z'}]
+link share DELETE victim bot 4 -> 403 {'code': 0, 'message': 'Forbidden'}
+victim bot list after delete: [{'status': 0, 'id': 3, 'name': 'Victim bot', 'username': 'bot-vewyjjq0', 'bot_owner_id': 2, 'created': '2026-12-17T09:16:03Z', 'updated': '2026-12-17T09:16:03Z'}, {'status': 0, 'id': 4, 'name': 'Victim bot 2', 'username': 'bot-wewyjjq0', 'bot_owner_id': 2, 'created': '2026-12-17T09:16:03Z', 'updated': '2026-12-17T09:16:03Z'}]
+FAIL: gap not shown (leak=False changed=False deleted=False)

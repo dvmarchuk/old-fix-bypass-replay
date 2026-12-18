@@ -1,0 +1,4 @@
+exit code 1
+[control] /api/events  Origin=http://evil.example -> HTTP 403
+[gap]     /%61pi/events  Origin=http://evil.example -> HTTP 403
+gap not shown: websocket not upgraded

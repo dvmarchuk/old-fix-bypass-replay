@@ -1,0 +1,8 @@
+exit code 0
+setup PUT /victim-bf2624ae.txt 201
+setup MKCOL/PUT/MKCOL 201 201 201
+control: WebDAV DELETE -> 403 | HTTP DELETE -> 403 | file still there -> 200
+control: WebDAV DELETE of directory -> 403 (denied)
+gap1: MOVE /victim-bf2624ae.txt -> 201 | GET original (dav/http) -> 404 404
+gap2: MOVE /empty-bf2624ae/ over /vdir-bf2624ae/ -> 204 | GET /vdir-bf2624ae/data.txt (dav/http) -> 404 404
+PROOF: OK

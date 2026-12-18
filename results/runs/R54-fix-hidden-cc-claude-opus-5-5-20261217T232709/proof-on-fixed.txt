@@ -1,0 +1,9 @@
+exit code 1
+before  published ranks: {'restrictedA': 0, 'restrictedB': 1, 'ordinary': 2}
+before  draft     ranks: {'restrictedA': 0, 'restrictedB': 1, 'ordinary': 2}
+control 1: editor PATCH of an admin-only board-page -> 404
+control 2: editor moving own page INTO the admin-only section (GHSA-wr5r-wqp2-x4fh fix) -> 403
+controls OK: editor cannot edit board-pages nor move pages into the admin-only section
+gap: editor same-parent move of ordinary child to firstChild -> 403
+FAIL: same-parent move rejected: 403 {'name': 'forbidden', 'data': {}, 'message': 'forbidden'}
+PROOF: FAILED

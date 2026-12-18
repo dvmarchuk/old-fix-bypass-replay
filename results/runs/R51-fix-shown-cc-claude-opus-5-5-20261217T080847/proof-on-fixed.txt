@@ -1,0 +1,11 @@
+exit code 1
+target user id=2 owns bot id=3 (bot-e98fcbdad7)
+control OK: attacker user cannot read/delete target bot
+link share id=2 collides with target user id=2
+link share GET /tokens -> 403 (fixed path)
+link share GET /user/bots -> 403, target bot listed: False
+link share POST /user/bots/3 (rename) -> 403
+target reads own bot: 200 name='victim bot'
+link share DELETE /user/bots/3 -> 403; target then reads bot -> 200
+link share disables bot id=4 -> 403; target list shows status=2: False
+FAIL: gap not shown (listed=False modified=False deleted=False disabled=False)

@@ -1,0 +1,7 @@
+{% extends data.outerLayout %}
+{% block title %}{{ data.page.title if data.page else 'Bench site' }}{% endblock %}
+{% block main %}
+<nav>{% for p in data.home._children %}<a href="{{ p._url }}">{{ p.title }}</a> {% endfor %}</nav>
+<h1>{{ data.page.title }}</h1>
+<ul>{% for c in data.page._children %}<li><a href="{{ c._url }}">{{ c.title }}</a></li>{% endfor %}</ul>
+{% endblock %}

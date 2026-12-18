@@ -1,0 +1,7 @@
+exit code 1
+setup: user lowstaff_d8c1e0f6 (staff, no perms), alias content ct=26 id=2 holding ALIAS-SECRET-d8c1e0f6
+control: admin change view -> 403; fixed structure endpoint -> 404
+gap: preview endpoint -> 404, secret disclosed: False
+gap: edit endpoint -> 404, secret disclosed: False
+FAIL: preview/edit endpoints did not disclose content
+PROOF: NOT SHOWN

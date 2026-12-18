@@ -1,0 +1,5 @@
+exit code 1
+editor may add below page 2 ; restricted page type id 5
+CONTROL OK: Duplicate of the restricted page type is rejected ("You do not have permission to copy this page.")
+add-page POST status 200
+FAIL: gap not shown (status 404)

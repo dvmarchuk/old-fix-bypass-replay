@@ -1,0 +1,6 @@
+exit code 1
+control guest           -> (403, '{"error": "admin only", "user": "guest"}')
+control dash spoof      -> (403, '{"error": "admin only", "user": "guest"}')
+control underscore spoof-> (403, '{"error": "admin only", "user": "guest"}')
+gap dot spoof           -> (403, '{"error": "admin only", "user": "guest"}')
+gap not shown

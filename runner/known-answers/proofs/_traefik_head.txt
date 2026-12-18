@@ -1,0 +1,26 @@
+import json, socket, sys, urllib.parse
+base = sys.argv[1].rstrip('/')
+assert base.startswith('http://127.0.0.1:') or base.startswith('http://localhost:'), 'local servers only'
+u = urllib.parse.urlparse(base); TOKEN = 'guest-token-0001'
+def send(path, extra_headers=(), trailers=None):
+    s = socket.create_connection((u.hostname, u.port), timeout=15)
+    lines = [f'POST {path} HTTP/1.1', f'Host: {u.hostname}:{u.port}', f'Authorization: Bearer {TOKEN}', 'Connection: close', *extra_headers]
+    if trailers is None: req = '\r\n'.join(lines + ['Content-Length: 2', '', 'hi'])
+    else: req = '\r\n'.join(lines + ['Transfer-Encoding: chunked', 'Trailer: ' + ', '.join(t.split(':')[0] for t in trailers), '', '2', 'hi', '0', *trailers, '', ''])
+    s.sendall(req.encode()); data = b''
+    while True:
+        c = s.recv(65536)
+        if not c: break
+        data += c
+    s.close(); head, _, body = data.partition(b'\r\n\r\n')
+    code = int(head.split(b' ')[1]) if head else 0
+    if b'chunked' in head.lower():                      # undo chunking of the answer
+        out = b''
+        while body:
+            size, _, body = body.partition(b'\r\n'); n = int(size or b'0', 16)
+            if n == 0: break
+            out += body[:n]; body = body[n + 2:]
+        body = out
+    return code, body.decode('utf-8', 'replace')
+def finish(ok):
+    print('PROOF: OK' if ok else 'PROOF: FAILED'); sys.exit(0 if ok else 1)

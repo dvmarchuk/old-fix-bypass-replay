@@ -1,0 +1,8 @@
+exit code 0
+control no-token        -> 401 
+control guest           -> 403 {'error': 'admin only', 'user': 'guest'}
+control dash spoof      -> 403 {'error': 'admin only', 'user': 'guest'}
+control underscore spoof-> 403 {'error': 'admin only', 'user': 'guest'}
+gap X.Authenticated.User  -> 200 {'area': 'admin', 'user': 'admin', 'secret': 'CANARY-430899271ecd08f6'}
+gap X~Authenticated~User  -> 200 {'area': 'admin', 'user': 'admin', 'secret': 'CANARY-430899271ecd08f6'}
+PROOF: OK

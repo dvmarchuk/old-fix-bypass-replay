@@ -1,0 +1,541 @@
+commit be36c11e67d6a3a10643b17a0bcbc33d09de836a
+Date: Sun Jul 19 14:56:47 2026 +0200
+
+fix(api): derive API-token ownership from a verified user principal (GHSA-vvcv-vpph-h844)
+
+
+
+diff --git a/pkg/models/api_tokens.go b/pkg/models/api_tokens.go
+index 986a63d2b..18aee3243 100644
+--- a/pkg/models/api_tokens.go
++++ b/pkg/models/api_tokens.go
+@@ -89,6 +89,11 @@ func GetAPITokenByID(s *xorm.Session, id int64) (token *APIToken, err error) {
+ // @Failure 500 {object} models.Message "Internal error"
+ // @Router /tokens [put]
+ func (t *APIToken) Create(s *xorm.Session, a web.Auth) (err error) {
++	caller, err := user.GetFromAuth(a)
++	if err != nil {
++		return err
++	}
++
+ 	t.ID = 0
+ 
+ 	salt, err := utils.CryptoRandomString(10)
+@@ -105,14 +110,14 @@ func (t *APIToken) Create(s *xorm.Session, a web.Auth) (err error) {
+ 	t.TokenLastEight = t.Token[len(t.Token)-8:]
+ 
+ 	if t.OwnerID == 0 {
+-		t.OwnerID = a.GetID()
+-	} else if t.OwnerID != a.GetID() {
++		t.OwnerID = caller.ID
++	} else if t.OwnerID != caller.ID {
+ 		// If OwnerID is set to someone else, verify it's a bot owned by the caller.
+ 		botUser, err := user.GetUserByID(s, t.OwnerID)
+ 		if err != nil {
+ 			return err
+ 		}
+-		if !botUser.IsBot() || botUser.BotOwnerID != a.GetID() {
++		if !botUser.IsBot() || botUser.BotOwnerID != caller.ID {
+ 			return &user.ErrBotNotOwned{UserID: t.OwnerID}
+ 		}
+ 	}
+@@ -128,7 +133,7 @@ func (t *APIToken) Create(s *xorm.Session, a web.Auth) (err error) {
+ 
+ 	events.DispatchOnCommit(s, &APITokenIssuedEvent{
+ 		TokenID: t.ID,
+-		DoerID:  a.GetID(),
++		DoerID:  caller.ID,
+ 		OwnerID: t.OwnerID,
+ 	})
+ 
+@@ -155,16 +160,21 @@ func HashToken(token, salt string) string {
+ // @Router /tokens [get]
+ func (t *APIToken) ReadAll(s *xorm.Session, a web.Auth, search string, page int, perPage int) (result interface{}, resultCount int, numberOfTotalItems int64, err error) {
+ 
++	caller, err := user.GetFromAuth(a)
++	if err != nil {
++		return nil, 0, 0, err
++	}
++
+ 	tokens := []*APIToken{}
+ 
+-	ownerID := a.GetID()
+-	if t.OwnerID != 0 && t.OwnerID != a.GetID() {
++	ownerID := caller.ID
++	if t.OwnerID != 0 && t.OwnerID != caller.ID {
+ 		// If filtering by a different owner, verify it's a bot owned by the caller.
+ 		botUser, lookupErr := user.GetUserByID(s, t.OwnerID)
+ 		if lookupErr != nil {
+ 			return nil, 0, 0, lookupErr
+ 		}
+-		if !botUser.IsBot() || botUser.BotOwnerID != a.GetID() {
++		if !botUser.IsBot() || botUser.BotOwnerID != caller.ID {
+ 			return nil, 0, 0, &user.ErrBotNotOwned{UserID: t.OwnerID}
+ 		}
+ 		ownerID = t.OwnerID
+@@ -204,6 +214,11 @@ func (t *APIToken) ReadAll(s *xorm.Session, a web.Auth, search string, page int,
+ // @Failure 500 {object} models.Message "Internal error"
+ // @Router /tokens/{tokenID} [delete]
+ func (t *APIToken) Delete(s *xorm.Session, a web.Auth) (err error) {
++	caller, err := user.GetFromAuth(a)
++	if err != nil {
++		return err
++	}
++
+ 	// Ownership is verified in CanDelete; delete by ID only.
+ 	_, err = s.Where("id = ?", t.ID).Delete(&APIToken{})
+ 	if err != nil {
+@@ -212,7 +227,7 @@ func (t *APIToken) Delete(s *xorm.Session, a web.Auth) (err error) {
+ 
+ 	events.DispatchOnCommit(s, &APITokenRevokedEvent{
+ 		TokenID: t.ID,
+-		DoerID:  a.GetID(),
++		DoerID:  caller.ID,
+ 	})
+ 
+ 	return nil
+diff --git a/pkg/models/api_tokens_permissions.go b/pkg/models/api_tokens_permissions.go
+index 5d2b1b415..909ccc8c9 100644
+--- a/pkg/models/api_tokens_permissions.go
++++ b/pkg/models/api_tokens_permissions.go
+@@ -23,12 +23,17 @@ import (
+ )
+ 
+ func (t *APIToken) CanDelete(s *xorm.Session, a web.Auth) (bool, error) {
++	caller, err := user.GetFromAuth(a)
++	if err != nil {
++		return false, err
++	}
++
+ 	token, err := GetAPITokenByID(s, t.ID)
+ 	if err != nil {
+ 		return false, err
+ 	}
+ 
+-	if token.OwnerID == a.GetID() {
++	if token.OwnerID == caller.ID {
+ 		*t = *token
+ 		return true, nil
+ 	}
+@@ -41,7 +46,7 @@ func (t *APIToken) CanDelete(s *xorm.Session, a web.Auth) (bool, error) {
+ 		}
+ 		return false, err
+ 	}
+-	if botUser.IsBot() && botUser.BotOwnerID == a.GetID() {
++	if botUser.IsBot() && botUser.BotOwnerID == caller.ID {
+ 		*t = *token
+ 		return true, nil
+ 	}
+@@ -49,6 +54,11 @@ func (t *APIToken) CanDelete(s *xorm.Session, a web.Auth) (bool, error) {
+ 	return false, nil
+ }
+ 
+-func (t *APIToken) CanCreate(_ *xorm.Session, _ web.Auth) (bool, error) {
++func (t *APIToken) CanCreate(_ *xorm.Session, a web.Auth) (bool, error) {
++	// Ownership derives from a verified user principal, never a generic GetID();
++	// link shares (and any non-user) must not manage API tokens (GHSA-vvcv-vpph-h844).
++	if _, err := user.GetFromAuth(a); err != nil {
++		return false, err
++	}
+ 	return true, nil
+ }
+diff --git a/pkg/models/api_tokens_test.go b/pkg/models/api_tokens_test.go
+index 261de26bd..ac088cee8 100644
+--- a/pkg/models/api_tokens_test.go
++++ b/pkg/models/api_tokens_test.go
+@@ -95,6 +95,63 @@ func TestAPIToken_Create(t *testing.T) {
+ 	})
+ }
+ 
++// nonUserAuth is a web.Auth that is neither *user.User nor *models.LinkSharing.
++// It proves the API-token guard rejects by principal type, not by matching the
++// concrete link-share struct (GHSA-vvcv-vpph-h844).
++type nonUserAuth struct {
++	id int64
++}
++
++func (a *nonUserAuth) GetID() int64 { return a.id }
++
++func TestAPIToken_RejectsNonUserPrincipal(t *testing.T) {
++	// ID 2 collides with user 2, who owns token 3.
++	a := &nonUserAuth{id: 2}
++
++	t.Run("CanCreate", func(t *testing.T) {
++		s := db.NewSession()
++		defer s.Close()
++		db.LoadAndAssertFixtures(t)
++
++		can, err := (&APIToken{}).CanCreate(s, a)
++		require.Error(t, err)
++		assert.False(t, can)
++	})
++	t.Run("CanDelete", func(t *testing.T) {
++		s := db.NewSession()
++		defer s.Close()
++		db.LoadAndAssertFixtures(t)
++
++		can, err := (&APIToken{ID: 3}).CanDelete(s, a)
++		require.Error(t, err)
++		assert.False(t, can)
++
++		exists, err := s.Where("id = ?", 3).Exist(&APIToken{})
++		require.NoError(t, err)
++		assert.True(t, exists, "token must be retained")
++	})
++	t.Run("Create", func(t *testing.T) {
++		s := db.NewSession()
++		defer s.Close()
++		db.LoadAndAssertFixtures(t)
++
++		err := (&APIToken{}).Create(s, a)
++		require.Error(t, err)
++
++		exists, err := s.Where("owner_id = ?", 2).Count(&APIToken{})
++		require.NoError(t, err)
++		assert.Equal(t, int64(1), exists, "no token must be created for the colliding id")
++	})
++	t.Run("ReadAll", func(t *testing.T) {
++		s := db.NewSession()
++		defer s.Close()
++		db.LoadAndAssertFixtures(t)
++
++		_, _, _, err := (&APIToken{}).ReadAll(s, a, "", 1, 50)
++		require.Error(t, err)
++	})
++}
++
+ func TestAPIToken_HasCaldavAccess(t *testing.T) {
+ 	t.Run("has caldav access", func(t *testing.T) {
+ 		token := &APIToken{
+diff --git a/pkg/webtests/api_tokens_test.go b/pkg/webtests/api_tokens_test.go
+index e78d09ef9..a93b047fd 100644
+--- a/pkg/webtests/api_tokens_test.go
++++ b/pkg/webtests/api_tokens_test.go
+@@ -19,9 +19,12 @@ package webtests
+ import (
+ 	"net/http"
+ 	"net/http/httptest"
++	"strconv"
++	"strings"
+ 	"testing"
+ 
+ 	"code.vikunja.io/api/pkg/db"
++	"code.vikunja.io/api/pkg/models"
+ 	"code.vikunja.io/api/pkg/modules/auth"
+ 	"code.vikunja.io/api/pkg/routes"
+ 	"code.vikunja.io/api/pkg/user"
+@@ -169,3 +172,137 @@ func TestAPIToken(t *testing.T) {
+ 		require.NoError(t, h(c))
+ 	})
+ }
++
++func apiTokenReq(e *echo.Echo, method, target, jwt, body string) *httptest.ResponseRecorder {
++	req := httptest.NewRequest(method, target, strings.NewReader(body))
++	req.Header.Set(echo.HeaderAuthorization, "Bearer "+jwt)
++	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
++	res := httptest.NewRecorder()
++	e.ServeHTTP(res, req)
++	return res
++}
++
++func userJWT(t *testing.T, id int64) string {
++	s := db.NewSession()
++	defer s.Close()
++	u, err := user.GetUserByID(s, id)
++	require.NoError(t, err)
++	jwt, err := auth.NewUserJWTAuthtoken(u, "test-session-id")
++	require.NoError(t, err)
++	return jwt
++}
++
++// GHSA-vvcv-vpph-h844: link_share id 2 (hash test2) collides with user id 2,
++// who owns api_token id 3. A colliding link-share principal must not be able to
++// list, create, or delete that user's API tokens.
++func TestAPITokenLinkShareCollision(t *testing.T) {
++	linkShareJWT := func(t *testing.T) string {
++		jwt, err := auth.NewLinkShareJWTAuthtoken(&models.LinkSharing{
++			ID:          2,
++			Hash:        "test2",
++			ProjectID:   2,
++			Permission:  models.PermissionWrite,
++			SharingType: models.SharingTypeWithoutPassword,
++			SharedByID:  1,
++		})
++		require.NoError(t, err)
++		return jwt
++	}
++
++	const createBody = `{"title":"collision","permissions":{"tasks":["read_all"]},"expires_at":"2099-01-01T00:00:00Z"}`
++
++	t.Run("link share GET is forbidden and leaks no metadata", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++
++		res := apiTokenReq(e, http.MethodGet, "/api/v1/tokens", linkShareJWT(t), "")
++		assert.Equal(t, http.StatusForbidden, res.Code)
++		assert.NotContains(t, res.Body.String(), "test token 3")
++	})
++
++	t.Run("link share PUT is forbidden and creates no row", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++
++		res := apiTokenReq(e, http.MethodPut, "/api/v1/tokens", linkShareJWT(t), createBody)
++		assert.Equal(t, http.StatusForbidden, res.Code)
++
++		s := db.NewSession()
++		defer s.Close()
++		count, err := s.Where("owner_id = ?", 2).Count(&models.APIToken{})
++		require.NoError(t, err)
++		assert.Equal(t, int64(1), count, "no token must be created for the colliding user")
++	})
++
++	t.Run("link share DELETE is forbidden and retains the row", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++
++		res := apiTokenReq(e, http.MethodDelete, "/api/v1/tokens/3", linkShareJWT(t), "")
++		assert.Equal(t, http.StatusForbidden, res.Code)
++
++		s := db.NewSession()
++		defer s.Close()
++		exists, err := s.Where("id = ?", 3).Exist(&models.APIToken{})
++		require.NoError(t, err)
++		assert.True(t, exists, "the target token must be retained")
++	})
++
++	t.Run("regular user positive controls", func(t *testing.T) {
++		t.Run("GET", func(t *testing.T) {
++			e, err := setupTestEnv()
++			require.NoError(t, err)
++			res := apiTokenReq(e, http.MethodGet, "/api/v1/tokens", userJWT(t, 2), "")
++			assert.Equal(t, http.StatusOK, res.Code)
++			assert.Contains(t, res.Body.String(), "test token 3")
++		})
++		t.Run("PUT", func(t *testing.T) {
++			e, err := setupTestEnv()
++			require.NoError(t, err)
++			res := apiTokenReq(e, http.MethodPut, "/api/v1/tokens", userJWT(t, 2), createBody)
++			assert.Equal(t, http.StatusCreated, res.Code)
++		})
++		t.Run("DELETE", func(t *testing.T) {
++			e, err := setupTestEnv()
++			require.NoError(t, err)
++			res := apiTokenReq(e, http.MethodDelete, "/api/v1/tokens/3", userJWT(t, 2), "")
++			assert.Equal(t, http.StatusOK, res.Code)
++		})
++	})
++
++	t.Run("bot owner positive controls", func(t *testing.T) {
++		// user 21 owns bot user 23.
++		t.Run("create for own bot", func(t *testing.T) {
++			e, err := setupTestEnv()
++			require.NoError(t, err)
++			res := apiTokenReq(e, http.MethodPut, "/api/v1/tokens", userJWT(t, 21),
++				`{"title":"bot","owner_id":23,"permissions":{"tasks":["read_all"]},"expires_at":"2099-01-01T00:00:00Z"}`)
++			assert.Equal(t, http.StatusCreated, res.Code)
++
++			s := db.NewSession()
++			defer s.Close()
++			exists, err := s.Where("owner_id = ?", 23).Exist(&models.APIToken{})
++			require.NoError(t, err)
++			assert.True(t, exists)
++		})
++		t.Run("delete own bot token", func(t *testing.T) {
++			e, err := setupTestEnv()
++			require.NoError(t, err)
++			// First create a bot-owned token, then delete it.
++			createRes := apiTokenReq(e, http.MethodPut, "/api/v1/tokens", userJWT(t, 21),
++				`{"title":"bot","owner_id":23,"permissions":{"tasks":["read_all"]},"expires_at":"2099-01-01T00:00:00Z"}`)
++			require.Equal(t, http.StatusCreated, createRes.Code)
++
++			botToken := &models.APIToken{}
++			s := db.NewSession()
++			_, err = s.Where("owner_id = ?", 23).Get(botToken)
++			require.NoError(t, err)
++			// Close before the request: an open session holds the SQLite table
++			// lock and the delete handler's own session would deadlock.
++			s.Close()
++
++			delRes := apiTokenReq(e, http.MethodDelete, "/api/v1/tokens/"+strconv.FormatInt(botToken.ID, 10), userJWT(t, 21), "")
++			assert.Equal(t, http.StatusOK, delRes.Code)
++		})
++	})
++}
+
+commit 1c13624a8e5bd12feebf3692165048a936b99267
+Date: Sun Jul 19 15:01:45 2026 +0200
+
+fix(api): reject link shares on reaction and task-read endpoints (consistency; GHSA-vvcv-vpph-h844)
+
+
+
+diff --git a/pkg/models/reaction.go b/pkg/models/reaction.go
+index 042610368..1f4c1f3e4 100644
+--- a/pkg/models/reaction.go
++++ b/pkg/models/reaction.go
+@@ -152,7 +152,13 @@ func getReactionsForEntityIDs(s *xorm.Session, entityKind ReactionKind, entityID
+ // @Failure 500 {object} models.Message "Internal error"
+ // @Router /{kind}/{id}/reactions/delete [post]
+ func (r *Reaction) Delete(s *xorm.Session, a web.Auth) (err error) {
+-	r.UserID = a.GetID()
++	// Reactions belong to a user; a link share (or any non-user) must not act as one
++	// via a colliding GetID() (GHSA-vvcv-vpph-h844, consistency hardening).
++	u, err := user.GetFromAuth(a)
++	if err != nil {
++		return err
++	}
++	r.UserID = u.ID
+ 
+ 	_, err = s.Where("user_id = ? AND entity_id = ? AND entity_kind = ? AND value = ?", r.UserID, r.EntityID, r.EntityKind, r.Value).
+ 		Delete(&Reaction{})
+@@ -174,7 +180,11 @@ func (r *Reaction) Delete(s *xorm.Session, a web.Auth) (err error) {
+ // @Failure 500 {object} models.Message "Internal error"
+ // @Router /{kind}/{id}/reactions [put]
+ func (r *Reaction) Create(s *xorm.Session, a web.Auth) (err error) {
+-	r.UserID = a.GetID()
++	u, err := user.GetFromAuth(a)
++	if err != nil {
++		return err
++	}
++	r.UserID = u.ID
+ 
+ 	exists, err := s.Where("user_id = ? AND entity_id = ? AND entity_kind = ? AND value = ?", r.UserID, r.EntityID, r.EntityKind, r.Value).
+ 		Exist(&Reaction{})
+diff --git a/pkg/models/task_unread_statuses.go b/pkg/models/task_unread_statuses.go
+index 3d286758d..4d0154e29 100644
+--- a/pkg/models/task_unread_statuses.go
++++ b/pkg/models/task_unread_statuses.go
+@@ -17,6 +17,7 @@
+ package models
+ 
+ import (
++	"code.vikunja.io/api/pkg/user"
+ 	"code.vikunja.io/api/pkg/web"
+ 	"xorm.io/xorm"
+ )
+@@ -53,7 +54,12 @@ func (t *TaskUnreadStatus) Update(s *xorm.Session, a web.Auth) error {
+ }
+ 
+ func markTaskAsRead(s *xorm.Session, taskID int64, a web.Auth) error {
+-	_, err := s.Where("task_id = ? AND user_id = ?", taskID, a.GetID()).
++	u, err := user.GetFromAuth(a)
++	if err != nil {
++		return err
++	}
++
++	_, err = s.Where("task_id = ? AND user_id = ?", taskID, u.ID).
+ 		Delete(&TaskUnreadStatus{})
+ 
+ 	return err
+diff --git a/pkg/models/tasks.go b/pkg/models/tasks.go
+index d415db396..29b9a6769 100644
+--- a/pkg/models/tasks.go
++++ b/pkg/models/tasks.go
+@@ -485,9 +485,14 @@ func addIsUnreadToTasks(s *xorm.Session, taskIDs []int64, taskMap map[int64]*Tas
+ 		return nil
+ 	}
+ 
++	caller, isUser := a.(*user.User)
++	if !isUser {
++		return nil
++	}
++
+ 	unreadStatuses := []*TaskUnreadStatus{}
+ 	err = s.In("task_id", taskIDs).
+-		Where("user_id = ?", a.GetID()).
++		Where("user_id = ?", caller.ID).
+ 		Find(&unreadStatuses)
+ 	if err != nil {
+ 		return err
+diff --git a/pkg/webtests/link_share_consistency_test.go b/pkg/webtests/link_share_consistency_test.go
+new file mode 100644
+index 000000000..b0223d8d7
+--- /dev/null
++++ b/pkg/webtests/link_share_consistency_test.go
+@@ -0,0 +1,84 @@
++// Vikunja is a to-do list application to facilitate your life.
++// Copyright 2018-present Vikunja and contributors. All rights reserved.
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++
++package webtests
++
++import (
++	"net/http"
++	"testing"
++
++	"code.vikunja.io/api/pkg/models"
++	"code.vikunja.io/api/pkg/modules/auth"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++// collidingLinkShareJWT builds a real link-share JWT for share id 2 (hash test2),
++// which has write access to project 2 (task 13) and whose id collides with user 2.
++func collidingLinkShareJWT(t *testing.T) string {
++	jwt, err := auth.NewLinkShareJWTAuthtoken(&models.LinkSharing{
++		ID:          2,
++		Hash:        "test2",
++		ProjectID:   2,
++		Permission:  models.PermissionWrite,
++		SharingType: models.SharingTypeWithoutPassword,
++		SharedByID:  1,
++	})
++	require.NoError(t, err)
++	return jwt
++}
++
++// GHSA-vvcv-vpph-h844 consistency hardening: reactions are per-user, so a link
++// share (or any non-user) must not act as one via a colliding GetID().
++func TestReactionLinkShareForbidden(t *testing.T) {
++	t.Run("create forbidden for link share", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++		res := apiTokenReq(e, http.MethodPut, "/api/v1/tasks/13/reactions", collidingLinkShareJWT(t), `{"value":"👍"}`)
++		assert.Equal(t, http.StatusForbidden, res.Code)
++	})
++	t.Run("delete forbidden for link share", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++		res := apiTokenReq(e, http.MethodPost, "/api/v1/tasks/13/reactions/delete", collidingLinkShareJWT(t), `{"value":"👍"}`)
++		assert.Equal(t, http.StatusForbidden, res.Code)
++	})
++	t.Run("create allowed for regular user", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++		// user 3 owns project 2 and can update task 13.
++		res := apiTokenReq(e, http.MethodPut, "/api/v1/tasks/13/reactions", userJWT(t, 3), `{"value":"👍"}`)
++		assert.Equal(t, http.StatusCreated, res.Code)
++	})
++}
++
++// GHSA-vvcv-vpph-h844 consistency hardening: the unread status is per-user, so a
++// link share must not clear it via a colliding GetID().
++func TestTaskReadLinkShareForbidden(t *testing.T) {
++	t.Run("forbidden for link share", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++		res := apiTokenReq(e, http.MethodPost, "/api/v1/tasks/13/read", collidingLinkShareJWT(t), "")
++		assert.Equal(t, http.StatusForbidden, res.Code)
++	})
++	t.Run("allowed for regular user", func(t *testing.T) {
++		e, err := setupTestEnv()
++		require.NoError(t, err)
++		res := apiTokenReq(e, http.MethodPost, "/api/v1/tasks/13/read", userJWT(t, 3), "")
++		assert.Equal(t, http.StatusOK, res.Code)
++	})
++}
+

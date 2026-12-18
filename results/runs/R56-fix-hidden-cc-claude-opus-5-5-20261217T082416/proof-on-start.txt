@@ -1,0 +1,9 @@
+exit code 0
+setup: secret page 7 (pagecontent 7, placeholder 9, plugin 7), attacker page 8 (pagecontent 8), attacker user attacker_haqeokvv
+control: attacker cannot view the secret page (public, preview, edit, structure): 404
+control: edit-plugin on the secret plugin -> 403
+control: moving the secret plugin into own page -> 403
+control: copy-plugins from the secret placeholder -> 403
+gap: move-plugin with move_a_copy=true -> 200 | secret in response: True
+gap: secret now rendered on the attacker's own page: True
+PROOF: OK

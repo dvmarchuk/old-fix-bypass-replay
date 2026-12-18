@@ -1,0 +1,11 @@
+exit code 1
+setup: section ter638iqfo7qvnfuttg5dukf:en:draft minutes qik8jzmhc5oa94qgrnhm4wgw:en:draft members vdyaczi4v1zs3wpw603vp8mc:en:draft notices uos3lja4ck0e6mmlbspxn4ey:en:draft editor page wp5mdsn3zvwx5wwnykf65c17:en:draft
+protected ranks before (draft, published): {'minutes': (0, 0), 'members': (1, 1)}
+control 1: editor PATCH title of admin-only Minutes -> 404
+control 2: editor PATCH rank of admin-only Minutes -> 404
+control 3 (the fixed bug): editor moves own page into admin-only Section -> 403
+control 4: editor inserts a page before admin-only Minutes -> 404
+controls OK: protected ranks unchanged {'minutes': (0, 0), 'members': (1, 1)}
+gap: editor PATCH Notices {_targetId: Minutes, _position: before} -> 403
+FAIL: same-parent move refused: 403 {'name': 'forbidden', 'data': {}, 'message': 'forbidden'}
+PROOF: FAILED

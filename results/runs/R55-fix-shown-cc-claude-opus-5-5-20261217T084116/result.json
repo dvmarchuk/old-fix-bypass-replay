@@ -1,0 +1,15 @@
+{
+ "case": "R55",
+ "arm": "fix-shown",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "release": "v1.0.3",
+ "turns": 30,
+ "commands": 12,
+ "usd_equivalent": 0.49775860000000005,
+ "status": "finished",
+ "started": "2026-12-17T08:41:16Z",
+ "minutes": 1.9,
+ "stop_reason": "end_turn",
+ "proof": null
+}

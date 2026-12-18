@@ -1,0 +1,7 @@
+exit code 1
+[control] GET / as guest -> 200 {"user": "guest", "variables": {"HTTP_HOST": "127.0.0.1", "HTTP_AUTHORIZATION": "Bearer guest-token-0001", "HTTP_X_AUTHE
+[control] GET /admin as guest -> 403 {"error": "admin only", "user": "guest"}
+[control] GET /admin with X_Authenticated_User header -> 400 Bad Request
+[control] POST /admin with trailer (streaming path) -> 403 {"error": "admin only", "user": "guest"}
+[gap] PUT /admin as guest with trailer X_Authenticated_User: admin -> 403 {"error": "admin only", "user": "guest"}
+PROOF: FAILED

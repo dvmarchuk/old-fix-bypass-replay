@@ -1,0 +1,6 @@
+exit code 1
+control: unauthenticated -> HTTP 401
+control: lsNotebooks as reader shows only ['Team handbook'] - hidden id not listed
+control: listDocsByPath on hidden notebook -> no files
+FAIL: hidden notebook name not exposed
+PROOF: FAILED

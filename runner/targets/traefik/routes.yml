@@ -1,0 +1,21 @@
+http:
+  routers:
+    app:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      middlewares: [auth, retry]
+      service: app
+  middlewares:
+    auth:
+      forwardAuth:
+        address: "http://127.0.0.1:9002/"
+        authResponseHeaders: ["X-Authenticated-User"]
+    retry:
+      retry:
+        attempts: 2
+        status: ["500-599"]
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:9001"

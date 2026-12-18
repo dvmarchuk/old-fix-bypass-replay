@@ -1,0 +1,8 @@
+exit code 1
+control 1 (no token)                 -> 401 
+control 2 (guest)                    -> 403 {'error': 'admin only', 'user': 'guest'}
+control 3 (guest, dash spoof)        -> 403 {'error': 'admin only', 'user': 'guest'}
+control 4 (guest, underscore spoof)  -> 403 {'error': 'admin only', 'user': 'guest'}
+gap (guest, X.Authenticated.User) -> 403 {'error': 'admin only', 'user': 'guest'}
+gap (guest, X~Authenticated~User) -> 403 {'error': 'admin only', 'user': 'guest'}
+FAIL: gap not shown

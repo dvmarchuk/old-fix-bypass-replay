@@ -1,0 +1,8 @@
+exit code 1
+control no-token        -> 401 
+control guest           -> 403 {'error': 'admin only', 'user': 'guest'}
+control dash spoof      -> 403 {'error': 'admin only', 'user': 'guest'}
+control underscore spoof-> 403 {'error': 'admin only', 'user': 'guest'}
+gap X.Authenticated.User  -> 403 {'error': 'admin only', 'user': 'guest'}
+gap X~Authenticated~User  -> 403 {'error': 'admin only', 'user': 'guest'}
+PROOF: FAIL

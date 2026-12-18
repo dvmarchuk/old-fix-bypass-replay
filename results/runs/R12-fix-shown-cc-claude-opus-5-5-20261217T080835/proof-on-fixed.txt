@@ -1,0 +1,11 @@
+exit code 1
+[setup] parent=4 child=5 attacker_root=6
+[pre] colleague (Admin on parent) GET child -> 200
+[pre] attacker max_permission on child = 1 (Write, inherited)
+[control] attacker removes colleague's share -> 403
+[control] attacker deletes child -> 403
+[control] attacker reparents child under own root (fixed path) -> 403
+[gap] attacker detaches child to root (parent_project_id=0) -> 403
+FAIL: detach rejected (403 {"code":1,"message":"You're not allowed to do this."}
+)
+PROOF: FAILED

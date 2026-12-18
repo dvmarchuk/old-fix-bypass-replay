@@ -1,0 +1,6 @@
+exit code 1
+victim view 17 positions before: {3: 16384, 2: 32768, 1: 65536}
+control: attacker read victim view -> 403 ; attacker set position of victim task -> 403
+gap: attacker POST /tasks/4/position {project_view_id:17} -> 403 {'code': 0, 'message': 'Forbidden'}
+FAIL: position write into victim view was rejected
+PROOF: FAILED

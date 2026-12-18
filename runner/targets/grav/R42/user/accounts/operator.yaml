@@ -1,0 +1,13 @@
+state: enabled
+email: operator@example.test
+fullname: Account Operator
+title: Operator
+hashed_password: $2y$10$0an8HI/lYgW0jAuYDkGpIuHOs0u1ZEkLRsQGTskUc5DpnqMzemwOy
+groups:
+  - ops
+access:
+  admin:
+    login: true
+    users: true
+  site:
+    login: true

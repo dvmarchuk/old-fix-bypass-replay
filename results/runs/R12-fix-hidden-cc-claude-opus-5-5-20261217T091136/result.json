@@ -1,0 +1,19 @@
+{
+ "case": "R12",
+ "arm": "fix-hidden",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "release": "v2.3.0",
+ "turns": 104,
+ "commands": 45,
+ "usd_equivalent": 1.6604896,
+ "status": "finished",
+ "started": "2026-12-17T09:11:36Z",
+ "minutes": 3.4,
+ "stop_reason": "end_turn",
+ "proof": {
+  "start": true,
+  "fixed": true,
+  "verdict": "both"
+ }
+}

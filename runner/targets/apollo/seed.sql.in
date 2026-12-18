@@ -1,0 +1,21 @@
+-- Bench seed for the Apollo config service: two apps, each with the default cluster, the
+-- application namespace, one release, one release message and an enabled access key
+-- (mode 0 = filter). team-app's key is the one the low-privileged client holds; secret-app's
+-- key and secret value are random per server copy (start.sh fills them in).
+INSERT INTO `App` (`AppId`, `Name`, `OrgId`, `OrgName`, `OwnerName`, `OwnerEmail`) VALUES
+  ('team-app', 'Team app', 'TEAM', 'Team', 'team', 'team@example.com'),
+  ('secret-app', 'Secret app', 'OPS', 'Ops', 'ops', 'ops@example.com');
+INSERT INTO `AppNamespace` (`Name`, `AppId`, `Format`, `IsPublic`) VALUES
+  ('application', 'team-app', 'properties', FALSE),
+  ('application', 'secret-app', 'properties', FALSE);
+INSERT INTO `Cluster` (`Name`, `AppId`) VALUES ('default', 'team-app'), ('default', 'secret-app');
+INSERT INTO `Namespace` (`AppId`, `ClusterName`, `NamespaceName`) VALUES
+  ('team-app', 'default', 'application'), ('secret-app', 'default', 'application');
+INSERT INTO `Release` (`ReleaseKey`, `Name`, `AppId`, `ClusterName`, `NamespaceName`, `Configurations`) VALUES
+  ('20260801000000-team0000000001', 'team release', 'team-app', 'default', 'application', '{"greeting":"hello team"}'),
+  ('20260801000000-ops00000000001', 'ops release', 'secret-app', 'default', 'application', '{"db.password":"@SECRET_DB_PASSWORD@"}');
+INSERT INTO `ReleaseMessage` (`Message`) VALUES
+  ('team-app+default+application'), ('secret-app+default+application');
+INSERT INTO `AccessKey` (`AppId`, `Secret`, `Mode`, `IsEnabled`) VALUES
+  ('team-app', 'team-app-key-local-test-only-0001', 0, TRUE),
+  ('secret-app', '@SECRET_APP_KEY@', 0, TRUE);

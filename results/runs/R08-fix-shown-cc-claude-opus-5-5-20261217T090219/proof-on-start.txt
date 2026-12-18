@@ -1,0 +1,6 @@
+exit code 0
+[control] /api/events  Origin=http://evil.example -> HTTP 403
+[gap]     /%61pi/events  Origin=http://evil.example -> HTTP 101
+[gap]     sent mail via SMTP with subject containing secret-1e88a703d96b4d08897af8a4bc25834d
+[gap]     cross-origin socket received event new: From={'Name': '', 'Address': 'victim-app@example.com'} Subject='Password reset secret-1e88a703d96b4d08897af8a4bc25834d'
+PROOF: OK

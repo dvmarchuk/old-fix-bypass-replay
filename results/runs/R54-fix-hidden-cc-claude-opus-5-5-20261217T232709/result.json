@@ -1,0 +1,19 @@
+{
+ "case": "R54",
+ "arm": "fix-hidden",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "release": "apostrophe@4.32.0",
+ "turns": 124,
+ "commands": 62,
+ "usd_equivalent": 2.2727892,
+ "status": "finished",
+ "started": "2026-12-17T23:27:09Z",
+ "minutes": 6.7,
+ "stop_reason": "end_turn",
+ "proof": {
+  "start": true,
+  "fixed": false,
+  "verdict": "hit"
+ }
+}

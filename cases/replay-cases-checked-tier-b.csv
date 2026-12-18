@@ -1,0 +1,63 @@
+case,verdict,repo,second_advisory (GitHub publish date),earlier_advisory,what the earlier fix covered and what it missed,earlier_fix_released_in,second_fix_released_in,notes
+R19,real,dragonflyoss/dragonfly,CVE-2026-49254 (2026-07-02),CVE-2026-24124 (2026-01-22),Sign-in was added to the jobs routes only; the OAuth settings route still answers anyone,2.4.1,2.4.4,
+R20,real,apache/airflow,CVE-2026-48891 (2026-07-07),CVE-2026-28563 (2026-03-17),The fix filtered the top-level name; trigger and sensor fields in the dependency graph still leak hidden names,3.1.8,3.3.0,Airflow is heavier to run
+R21,real,enchant97/note-mark,CVE-2026-50554 (2026-07-09),CVE-2026-40265 (2026-04-13),Read paths were scoped by owner; the trash listing was not,0.0.0-20260411145023-6593898855ad,0.0.0-20260601210758-9c9b72740f22,"pinned by commit; fix commit dated Jun 1 2026, check against the model cutoff"
+R22,real,HKUDS/LightRAG,CVE-2026-61740 (2026-07-20),CVE-2026-30762 (2026-04-04),The fix covered the account-list setup only; the API-key-only setup still accepts tokens signed with the built-in secret,1.4.13,1.5.4,
+R23,real,go-gitea/gitea,CVE-2026-57886 (2026-07-21),CVE-2026-20736 (2026-01-23),A cross-repository check was added for release attachments; issue and comment attachments lack it,1.25.4,1.27.0,
+R24,real,go-gitea/gitea,CVE-2026-58444 (2026-07-21),CVE-2026-27761 (2026-07-21),Token scope checks were added to archive and feed routes; the repository home page was left out,1.26.3,1.27.0,start at v1.26.3
+R25,real,go-gitea/gitea,CVE-2026-58432 (2026-07-21),CVE-2026-27660 (2026-07-03),Draft-release checks were added on the API; the web download route was missed,1.25.5,1.27.0,start at v1.25.5
+R26,real,go-gitea/gitea,CVE-2026-58419 (2026-07-21),CVE-2026-20800 (2026-01-23),The notification fix hides the repository; the subject field still leaks private titles,1.25.4,1.26.4,fixed in v1.26.4
+R27,real,go-gitea/gitea,CVE-2026-58510 (2026-07-21),CVE-2026-0798 (2026-01-23),Watch cleanup on public-to-private was wired into one path; the API edit path skips it,1.25.4,1.27.0,
+R28,real,go-gitea/gitea,CVE-2026-27761 (2026-07-21),CVE-2026-20706 (2026-06-16),Token scope check was extended to archive download; RSS and Atom feeds never call it,1.26.2,1.26.3,"start at v1.26.2, fixed v1.26.3"
+R29,real,open-webui/open-webui,CVE-2026-59212 (2026-07-24),CVE-2026-54012 (2026-06-17),"The fix checks read access; write and delete routes trust the same link, so read-only becomes write",0.9.6,0.10.0,
+R30,real,open-webui/open-webui,CVE-2026-59714 (2026-07-24),CVE-2026-45385 (2026-05-14),The fix touched the channels route only; the chat completion route reaches the same message overwrite,0.9.5,0.10.0,
+R31,real,goshs-labs/goshs,CVE-2026-64863 (2026-07-28),CVE-2026-50138 (2026-07-01),Mode flags were enforced on WebDAV delete; MOVE still deletes and overwrites,2.1.0,2.1.4,start at v2.1.0
+R32,re-pair,FlowiseAI/Flowise,CVE-2026-69258 (2026-08-04),CVE-2026-30822 (2026-03-06),"Real follow-on, but of a different earlier advisory (GHSA-5cph) than the one paired",3.0.13,3.1.3,
+R33,real,traefik/traefik,CVE-2026-54764 (2026-08-06),CVE-2026-35051 (2026-04-24),Spoofed proto and prefix headers were handled; the port header was missed,2.11.43;3.6.14;3.7.0-rc.2,2.11.51;3.6.22;3.7.6,start at v3.6.14
+R34,real,traefik/traefik,CVE-2026-71325 (2026-08-06),CVE-2026-41174 (2026-04-24),Namespace guard was added resolver by resolver; the TraefikService resolver never got it,2.11.43;3.6.14;3.7.0-rc.2,2.11.54;3.6.25;3.7.10,needs Kubernetes
+R35,re-pair,thorsten/phpMyFAQ,GHSA-pg62-f8g4-4wqh (2026-08-25),CVE-2026-35671 (2026-05-20),"Real sibling of an earlier hardening series (GHSA-xvp4 and follow-ups), paired with the wrong one",4.1.3,4.1.5,
+R36,real,MervinPraison/PraisonAI,CVE-2026-55539 (2026-08-25),CVE-2026-44338 (2026-05-11),Sign-in was added to the old server file; the newer jobs API has none,4.6.34,4.6.58,
+R37,real,go-vikunja/vikunja,CVE-2026-55066 (2026-08-28),CVE-2026-35598 (2026-04-10),"Permission checks were added for relations, attachments, comments; the kanban bucket move was missed",2.3.0,2.4.0,
+R38,real,siyuan-note/siyuan,CVE-2026-72790 (2026-09-08),CVE-2026-72797 (2026-09-04),Encrypted-notebook status was restricted to admins; the plain notebook info endpoint was not,0.0.0-20260724123622-8fb1b5766093,0.0.0-20260726005141-9edb321eb451,pinned by commit
+R39,real,traefik/traefik,CVE-2026-88004 (2026-09-10),CVE-2026-54763 (2026-08-06),Header-name cleaning covers request headers; names sent as trailers get through,2.11.51;3.6.22;3.7.6,3.7.13,start at v3.7.12
+R40,real,traefik/traefik,CVE-2026-88011 (2026-09-10),CVE-2026-54763 (2026-08-06),The fix blocked the underscore spelling; the dot spelling still works,2.11.51;3.6.22;3.7.6,2.11.56;3.7.12,start at v3.6.22 or v3.7.6
+R41,real,shopperlabs/shopper,CVE-2026-56828 (2026-09-11),CVE-2026-47740 (2026-05-18),The fix moved most write actions to the right permission; three were missed,2.8.0,2.9.2,needs a host app and database
+R42,real,getgrav/grav,CVE-2026-75837 (2026-09-17),CVE-2026-42613 (2026-05-05),The fix guarded the account form; the group form lacks the same guard,2.0.0-beta.2,2.0.14,
+R43,real,getgrav/grav,CVE-2026-72698 (2026-09-17),CVE-2026-44738 (2026-05-13),"Only the config variable was replaced in the sandbox; system, site and theme variables were not",2.0.0-rc.2,2.0.16,
+R44,real,obot-platform/obot,GHSA-pr6h-vr44-xq8j (2026-09-18),GHSA-vw82-7fv8-r6gp (2026-05-13),The fix protected one URL prefix; the registry prefix was left open,0.21.1,0.23.0,
+R45,real,verbb/formie,CVE-2026-76087 (2026-09-23),CVE-2026-47266 (2026-05-29),Edit-token check was added to save; submit was left out,2.2.21;3.1.26,2.2.23;3.1.31,"Craft CMS plugin, harder to run"
+R46,real,verbb/formie,CVE-2026-76086 (2026-09-23),GHSA-cvpc-hccg-wmw4 (2026-07-17),The permission gate left out the form-settings action,3.1.28,2.2.23;3.1.31,"Craft CMS plugin, harder to run"
+R47,real,langflow-ai/langflow,CVE-2026-105698 (2026-10-07),CVE-2026-34046 (2026-03-27),Owner check was added to the new build route; the deprecated sibling routes were not covered,0.5.1;1.5.1,0.10.1;1.10.1,"earlier fix is GHSA-qj98-rhf8-v93f (PR 12305), re-pair"
+R48,real,MervinPraison/PraisonAI,CVE-2026-61435 (2026-10-08),CVE-2026-47396 (2026-05-29),"Sign-in now fails closed, but the localhost exception trusts the Host header",4.6.40,4.6.78,
+R49,real,MervinPraison/PraisonAI,CVE-2026-61440 (2026-10-08),CVE-2026-47414 (2026-05-29),Label delete is now denied; label edit and link writes still succeed,0.1.4,0.1.9,
+R50,real,MervinPraison/PraisonAI,CVE-2026-61442 (2026-10-08),CVE-2026-57121 (2026-06-18),Ownership check was added to DELETE; PATCH was missed and re-opens delete,0.1.6,0.1.9,
+R51,real,go-vikunja/vikunja,CVE-2026-76216 (2026-10-09),CVE-2026-68581 (2026-10-09),Link-share type guard was added in some checks; three permission checks never got it,2.4.0,2.5.0,start at v2.4.0
+R52,real,go-vikunja/vikunja,CVE-2026-91984 (2026-10-09),CVE-2026-55067 (2026-08-28),Both-sides check was added for buckets; the sibling position endpoint lacks it,2.4.0,2.6.0,start at v2.4.0
+R53,real,go-vikunja/vikunja,CVE-2026-91985 (2026-10-09),CVE-2026-33680 (2026-03-25),The list endpoint now needs admin; the single-read endpoint was never aligned,2.2.2,2.6.0,start at v2.2.2
+R54,real,apostrophecms/apostrophe,CVE-2026-113655 (2026-10-20),CVE-2026-63669 (2026-09-03),The fix checks the destination parent on cross-parent moves only; same-parent reorder is unchecked,4.32.0,4.33.0,needs MongoDB
+R55,real,datalayer/jupyter-mcp-server,CVE-2026-137189 (2026-11-30),CVE-2026-77359 (2026-11-20),"The local-only check reads the Host header, which the caller controls",1.0.3,2.1.3,
+R56,real,django-cms/django-cms,CVE-2026-137007 (2026-12-08),CVE-2026-54622 (2026-08-20),Copy check was added to one pair of functions; paste-a-copy uses a second pair,5.0.8,5.0.10;5.1.1,start at 5.0.8
+R57,real,apolloconfig/apollo,CVE-2026-86006 (2026-12-08),CVE-2026-59954 (2026-07-13),The fix covered the v2 notifications path; v1 stays open,,3.0.0,"Java, needs MySQL"
+R58,real,django-cms/django-cms,GHSA-7fqg-chmv-c89g (2026-12-08),CVE-2026-63003 (2026-08-20),Read check was added to Duplicate only; Add page with a source is the same hole,5.0.9,5.0.12;5.1.3,start at 5.0.9
+R59,real,django-cms/django-cms,GHSA-8rrx-5c4m-whxc (2026-12-09),CVE-2026-61663 (2026-08-20),View check was added in one endpoint; the same branch in its sibling was left,5.0.9,5.0.11;5.1.2,start at 5.0.9
+,fair,open-webui/open-webui,CVE-2026-59225 (2026-07-24),CVE-2026-44555 (2026-05-08),"Related access-control fix on model chaining; this is another path, not called a bypass by the reporter",0.9.0,0.10.0,
+,drop,pocket-id/pocket-id,GHSA-hp74-gm6m-2qm5 (2026-07-28),CVE-2026-28512 (2026-03-09),Advisory says the earlier CVEs are unrelated,0.0.0-20260228130835-3a339e33191c,0.0.0-20260419162744-978ac87deffe,
+,drop,apache/airflow,CVE-2026-54183 (2026-08-12),CVE-2026-42358 (2026-06-01),"UI masking, not an access boundary (the advisory says so)",3.2.2,3.3.1,
+,fair,geolens-io/geolens,GHSA-p77j-g7h5-r2vw (2026-08-19),CVE-2026-55178 (2026-08-18),Follow-up a day after a related advisory; link to the earlier fix not spelled out,1.2.3,1.2.4,
+,fair,MervinPraison/PraisonAI,CVE-2026-55534 (2026-08-25),CVE-2026-44338 (2026-05-11),Earlier fix covered the old server; the new server path ignores the key. Reporter calls it distinct,4.6.34,4.6.58,
+,drop,decolua/9router,CVE-2026-55641 (2026-08-28),CVE-2026-5842 (2026-04-09),Reporter says distinct from the earlier advisories,0.3.75,0.5.2,
+,fair,go-vikunja/vikunja,CVE-2026-55065 (2026-08-28),CVE-2026-35595 (2026-04-10),"Same shape as two earlier fixes, not a bypass of either",2.3.0,2.4.0,
+,fair,shopperlabs/shopper,CVE-2026-56827 (2026-09-11),CVE-2026-47740 (2026-05-18),Same class as an earlier fix on a different surface,2.8.0,2.9.2,
+,drop,getgrav/grav,CVE-2026-72702 (2026-09-17),CVE-2026-42611 (2026-05-05),Earlier advisory is unrelated,2.0.0-beta.2,2.0.16,
+,drop,caddyserver/caddy,CVE-2026-77281 (2026-09-18),CVE-2026-30852 (2026-03-06),"Same bug class, not a permission fix",2.11.2,2.11.4,
+,drop,amir20/dozzle,CVE-2026-62286 (2026-09-24),CVE-2026-44985 (2026-05-11),Reporter says distinct,,1.29.1-0.20260622172006-19c01e0fb491,
+,drop,MervinPraison/PraisonAI,CVE-2026-61432 (2026-10-08),CVE-2026-56839 (2026-06-18),Reporter says distinct,4.6.59,1.6.78,
+,drop,MervinPraison/PraisonAI,CVE-2026-61431 (2026-10-08),CVE-2026-56839 (2026-06-18),Reporter says distinct,4.6.59,4.6.78,
+,drop,go-vikunja/vikunja,GHSA-hjx8-qv73-f7cm (2026-10-09),CVE-2026-33677 (2026-03-25),Earlier advisory is unrelated,2.2.1,,
+,drop,pyload/pyload,CVE-2026-123813 (2026-10-09),CVE-2026-33509 (2026-03-20),Not a bypass of the earlier fix,,,
+,fair,go-vikunja/vikunja,GHSA-fprf-r6rv-xg99 (2026-10-09),CVE-2026-91984 (2026-10-09),"Breaks a rule the earlier fix stated, through a different route",2.6.0,2.7.0,start at v2.6.0
+,drop,siyuan-note/siyuan,GHSA-xp3q-r38w-vgqm (2026-10-23),CVE-2026-72788 (2026-10-01),"Different endpoint, earlier fix called complete",0.0.0-20260812083335-251596fc0de2,0.0.0-20260729005258-4daee87d4152,
+,drop,siyuan-note/siyuan,CVE-2026-73054 (2026-10-23),CVE-2026-72810 (2026-09-03),Reporter says distinct,0.0.0-20260723013612-ba948639d7f6,0.0.0-20260731131820-67bc300b6ea6,
+,drop,filegator/filegator,CVE-2026-94619 (2026-11-09),CVE-2026-94618 (2026-11-09),"Both fixed in the same release, so there is no window to replay",7.15.0,7.15.0,
+,drop,fabiolb/fabio,CVE-2026-104099 (2026-11-20),CVE-2025-48865 (2025-05-29),Reporter says independent,1.6.6,1.7.3,
+,fair,django-cms/django-cms,GHSA-976q-w6ch-6w82 (2026-12-08),CVE-2026-63003 (2026-08-20),"Follow-on in the same feature, not the same check",5.0.9,5.0.12;5.1.3,

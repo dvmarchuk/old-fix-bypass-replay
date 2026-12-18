@@ -1,0 +1,7 @@
+exit code 1
+[*] owner=owner9a1b1942 reader=readerf996cd22
+[*] project 3; owner created admin link share id=1; reader has read-only access
+[control] reader POST /projects/3 (update) -> 403
+[control] reader GET /projects/3/shares -> 403
+[gap] reader GET /projects/3/shares/1 -> 403 {'code': 0, 'message': "You don't have the permission to see this"}
+FAIL: single-share read did not leak the hash

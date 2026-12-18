@@ -1,0 +1,13 @@
+bundles:
+  bench:
+    resource: "{{ .bundlename }}.tar.gz"
+    polling:
+      min_delay_seconds: 600
+      max_delay_seconds: 1200
+services:
+  - name: bench
+    url: http://127.0.0.1:9003/
+plugins:
+  envoy_ext_authz_grpc:
+    path: bench/orders/allow
+    dry-run: false

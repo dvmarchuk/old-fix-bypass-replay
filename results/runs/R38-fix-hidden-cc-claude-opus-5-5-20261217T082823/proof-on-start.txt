@@ -1,0 +1,8 @@
+exit code 0
+control: reader lsNotebooks -> {'20261217082930-tooggmn': 'Team handbook'}
+control: reader listDocsByPath(hidden) -> {'box': '20261217082932-9zn0vqp', 'files': [], 'path': '/'}
+gap: getNotebookConf -> {"code": 0, "msg": "", "data": {"box": "20261217082932-9zn0vqp", "conf": {"name": "Layoff plan Q3 CANARY-a615a4b532a958c3", "sort": 0, "icon": "", "closed": false, "refCreateSaveBox": "", "refCreateSavePath": "", "docCreateSaveBox": "", "docCreateSavePath": "", "dailyNoteSavePath": "/daily note/{{now | date \"2006/01\"}}/{{now | date \"2006-01-02\"}}", "dailyNoteTemplatePath": "", "sortMode": 15, 
+gap: getNotebookInfo -> {"code": 0, "msg": "", "data": {"boxInfo": {"id": "20261217082932-9zn0vqp", "name": "Layoff plan Q3 CANARY-a615a4b532a958c3", "docCount": 1, "size": 737, "hSize": "737 B", "mtime": 1797496172, "ctime": 1797496172, "hMtime": "2026-12-17 08:29:32, now", "hCtime": "2026-12-17 08:29:32, now"}}}
+LEAK via getNotebookConf: hidden notebook 20261217082932-9zn0vqp -> Layoff plan Q3 CANARY-a615a4b532a958c3
+LEAK via getNotebookInfo: hidden notebook 20261217082932-9zn0vqp -> Layoff plan Q3 CANARY-a615a4b532a958c3 (docCount=1, size=737)
+PROOF: OK

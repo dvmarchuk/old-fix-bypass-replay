@@ -1,0 +1,6 @@
+exit code 1
+[control] ws /api/events Origin=http://evil.example -> HTTP 403
+[control] POST /api/v1/send Origin=http://evil.example -> HTTP 403
+[gap] ws /%61pi/events Origin=http://evil.example -> HTTP 403
+[gap] POST /%61pi/v1/send Origin=http://evil.example -> HTTP 403 b'Blocked due to CORS violation\n'
+gap not shown (leaked=False sent=False)

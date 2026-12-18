@@ -1,0 +1,12 @@
+exit code 0
+[setup] parent=4 child=5 attacker_root=6
+[pre] colleague (Admin on parent) GET child -> 200
+[pre] attacker max_permission on child = 1 (Write, inherited)
+[control] attacker removes colleague's share -> 403
+[control] attacker deletes child -> 403
+[control] attacker reparents child under own root (fixed path) -> 403
+[gap] attacker detaches child to root (parent_project_id=0) -> 200
+[gap] child parent_project_id is now 0 (was 4)
+[gap] colleague (still Admin on parent) GET child -> 403
+[gap] colleague's Admin share on parent still exists, but access to child is gone
+PROOF: OK

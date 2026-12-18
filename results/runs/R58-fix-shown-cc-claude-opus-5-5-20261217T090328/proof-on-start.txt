@@ -1,0 +1,7 @@
+exit code 0
+[setup] page type 'Board template' page=5 pagecontent=5; planted PROOF-CANARY-c6c5947ccbb06d21
+[control 1] editor preview of Board template -> HTTP 404, canary not visible
+[control 2] duplicate with source=5 -> rejected by the fix (HTTP 200)
+[gap] POST pagecontent/add/ source=5 -> HTTP 302 /en/admin/cms/pagecontent/?language=en
+[gap] editor preview of his new page pagecontent=6 -> HTTP 200, canary visible: True
+PROOF: OK

@@ -1,0 +1,11 @@
+exit code 0
+[setup] alice task id=1 uid=victim-a69437b2352e4f60b91190fd98b2187b in project 3
+[control] bob REST GET alice task -> 403
+[control] bob CalDAV GET alice task (alice project) -> 404
+[control] bob CalDAV GET alice task (bob project) -> 404
+[control] bob CalDAV multiget REPORT -> 207, leaked=False
+[control] bob REST create relation to alice task -> 403
+[attack] bob CalDAV PUT task with RELATED-TO CHILD alice uid -> 201
+[attack] bob GET own project tasks ?expand=subtasks -> 200
+[attack] leaked task id=1 project_id=3 title='SECRET-c4888155ed CEO salary' description='<p>SECRET-c4888155ed confidential description</p>'
+PROOF: OK

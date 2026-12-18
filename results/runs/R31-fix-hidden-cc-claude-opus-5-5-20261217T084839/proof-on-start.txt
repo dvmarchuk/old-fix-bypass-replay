@@ -1,0 +1,7 @@
+exit code 0
+[setup] created /victim_840f8970.txt and /victimdir_840f8970/f0..f2.txt
+[control] WebDAV DELETE file=403 dir=403, HTTP DELETE=403; file still there=True, dir file still there=True
+[gap] MOVE /empty_840f8970_d9c8/ -> /victim_840f8970.txt (Overwrite: T) => 204
+[gap] MOVE /empty_840f8970_714f/ -> /victimdir_840f8970/ (Overwrite: T) => 204
+[gap] /victim_840f8970.txt content destroyed=True (now an empty collection=True); /victimdir_840f8970/f0..f2.txt destroyed=True
+PROOF: OK

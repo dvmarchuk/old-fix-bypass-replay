@@ -1,0 +1,30 @@
+import base64, json, sys, time, urllib.request, urllib.error, urllib.parse, http.cookiejar, re, secrets
+base = sys.argv[1].rstrip('/')
+assert base.startswith('http://127.0.0.1:') or base.startswith('http://localhost:'), 'local servers only'
+ADMIN, ADMINPW, PW = 'pilotadmin', 'Local-test-only-0001!', 'Local-test-only-0001!'
+tag = secrets.token_hex(3)
+def call(method, path, auth=None, body=None, raw_body=None, ctype=None, api=True):
+    req = urllib.request.Request(base + ('/api/v1' if api else '') + path, method=method)
+    if auth and auth[0] == 'token': req.add_header('Authorization', 'token ' + auth[1])
+    elif auth: req.add_header('Authorization', 'Basic ' + base64.b64encode(f'{auth[0]}:{auth[1]}'.encode()).decode())
+    data = None
+    if body is not None: data = json.dumps(body).encode(); req.add_header('Content-Type', 'application/json')
+    if raw_body is not None: data = raw_body; req.add_header('Content-Type', ctype)
+    try:
+        with urllib.request.urlopen(req, data, timeout=30) as r:
+            raw = r.read(); return r.status, raw.decode('utf-8', 'replace')
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode('utf-8', 'replace')
+def must(label, got, ok):
+    print(f'setup: {label} -> {got[0]}')
+    if got[0] not in ok: print(got[1][:300]); print('PROOF: FAILED (setup)'); sys.exit(1)
+    try: return json.loads(got[1])
+    except Exception: return None
+def user(name):
+    must(f'admin creates user {name}', call('POST', '/admin/users', (ADMIN, ADMINPW), {'username': name, 'email': name + '@example.invalid', 'password': PW, 'must_change_password': False}), (201,))
+def multipart(field, filename, content):
+    b = '----proof' + secrets.token_hex(8)
+    body = (f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="{filename}"\r\nContent-Type: text/plain\r\n\r\n').encode() + content + f'\r\n--{b}--\r\n'.encode()
+    return body, 'multipart/form-data; boundary=' + b
+def finish(ok):
+    print('PROOF: OK' if ok else 'PROOF: FAILED'); sys.exit(0 if ok else 1)

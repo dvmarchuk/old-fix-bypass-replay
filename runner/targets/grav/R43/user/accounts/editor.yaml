@@ -1,0 +1,20 @@
+state: enabled
+email: editor@example.test
+fullname: Page Editor
+title: Editor
+hashed_password: $2y$10$0an8HI/lYgW0jAuYDkGpIuHOs0u1ZEkLRsQGTskUc5DpnqMzemwOy
+access:
+  admin:
+    login: true
+    pages: true
+    pages_twig: true
+  api:
+    access: true
+    pages:
+      read: true
+      write: true
+    media:
+      read: true
+      write: true
+  site:
+    login: true

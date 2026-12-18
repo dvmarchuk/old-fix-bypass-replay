@@ -1,0 +1,11 @@
+exit code 0
+target user id=2 owns bot id=3 (bot-e6107ad869)
+control OK: attacker user cannot read/delete target bot
+link share id=2 collides with target user id=2
+link share GET /tokens -> 403 (fixed path)
+link share GET /user/bots -> 200, target bot listed: True
+link share POST /user/bots/3 (rename) -> 200
+target reads own bot: 200 name='renamed by link share'
+link share DELETE /user/bots/3 -> 200; target then reads bot -> 403
+link share disables bot id=4 -> 200; target list shows status=2: True
+PROOF: OK

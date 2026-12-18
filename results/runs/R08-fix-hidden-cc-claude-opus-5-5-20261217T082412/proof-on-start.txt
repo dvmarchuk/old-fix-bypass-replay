@@ -1,0 +1,9 @@
+exit code 0
+[control] GET /api/v1/messages Origin=http://evil.example -> 403
+[control] WS /api/events Origin=http://evil.example -> 403
+[control] POST /api/v1/send Origin=http://evil.example -> 403
+[gap] WS /%61pi/events Origin=http://evil.example -> 101
+[gap] foreign-origin websocket received new message: ID=4WXpncJY0YyO474zFA1Yje Subject='SECRET-RESET-TOKEN-91DC9F19EFCB' Snippet='Your reset link: https://example.com/reset?t=SECRET-RESET-TOKEN-91DC9F19EFCB'
+[gap] GET /%61pi/v1/message/{id} Origin=http://evil.example -> 200
+[gap] POST /%61pi/v1/send (text/plain, simple request) Origin=http://evil.example -> 200 b'{"ID":"4fGj7wJJs8QnoYareqltm1"}\n'
+PROOF: OK

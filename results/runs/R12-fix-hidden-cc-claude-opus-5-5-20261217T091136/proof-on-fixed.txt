@@ -1,0 +1,4 @@
+exit code 0
+control OK: reader gets 403 on P2 (project 4) and its task 2; related_tasks of P1 task is filtered
+GAP: GET /projects/3/tasks?expand=subtasks as read-only P1 user returned task 2 from project 4 (no access) with title='private task' description='SECRET-6511283f367319c2'
+PROOF: OK

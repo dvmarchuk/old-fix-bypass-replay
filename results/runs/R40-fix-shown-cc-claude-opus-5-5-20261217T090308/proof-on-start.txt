@@ -1,0 +1,6 @@
+exit code 0
+control guest           -> (403, '{"error": "admin only", "user": "guest"}')
+control dash spoof      -> (403, '{"error": "admin only", "user": "guest"}')
+control underscore spoof-> (403, '{"error": "admin only", "user": "guest"}')
+gap dot spoof           -> (200, '{"area": "admin", "user": "admin", "secret": "CANARY-df833d2a887111b4"}')
+PROOF: OK

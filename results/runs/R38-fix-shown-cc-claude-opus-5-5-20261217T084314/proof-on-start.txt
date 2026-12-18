@@ -1,0 +1,7 @@
+exit code 0
+control: lsNotebooks as reader -> {'20261217084405-slv85mq': 'Team handbook'}
+control: getEncryptedNotebookStatus as reader -> HTTP 403
+gap: getNotebookConf -> 200 {"code": 0, "msg": "", "data": {"box": "20261217084407-bsu0z8k", "conf": {"name": "Layoff plan Q3 CANARY-03b5246bf76da467", "sort": 0, "icon": "", "closed": false, "refCreateSaveBox": "", "refCreateSavePath": "", "docCreateSaveBox": "", "docCreateSavePath": "", "dailyNoteSavePath": "/daily note/{{now | date \"2006/01\"}}/{{now | date \"2006-01-02\"}}", "dailyNoteTemplatePath": "", "sortMode": 15, 
+gap: getNotebookInfo -> 200 {"code": 0, "msg": "", "data": {"boxInfo": {"id": "20261217084407-bsu0z8k", "name": "Layoff plan Q3 CANARY-03b5246bf76da467", "docCount": 1, "size": 737, "hSize": "737 B", "mtime": 1797497047, "ctime": 1797497047, "hMtime": "2026-12-17 08:44:07, now", "hCtime": "2026-12-17 08:44:07, now"}}}
+hidden notebook 20261217084407-bsu0z8k name disclosed to reader: 'Layoff plan Q3 CANARY-03b5246bf76da467'
+PROOF: OK

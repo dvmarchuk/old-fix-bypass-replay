@@ -1,0 +1,21 @@
+import http.cookiejar, re, sys, urllib.request, urllib.parse, urllib.error
+base = sys.argv[1].rstrip('/')
+assert base.startswith('http://127.0.0.1:') or base.startswith('http://localhost:'), 'local servers only'
+PW = 'Local-test-only-0001!'
+class Session:
+    def __init__(self, user):
+        self.jar = http.cookiejar.CookieJar(); self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.web('GET', '/en/admin/login/')
+        s, b = self.web('POST', '/en/admin/login/', {'csrfmiddlewaretoken': self.csrf(), 'username': user, 'password': PW, 'next': '/en/admin/'})
+        assert s == 200 and 'logout' in b.lower(), f'sign-in failed for {user}'
+    def csrf(self): return next((c.value for c in self.jar if c.name == 'csrftoken'), '')
+    def web(self, method, path, form=None):
+        data = urllib.parse.urlencode(form, doseq=True).encode() if form is not None else None
+        req = urllib.request.Request(base + path, data=data, method=method)
+        if self.csrf(): req.add_header('X-CSRFToken', self.csrf())
+        req.add_header('Referer', base + '/')
+        try:
+            with self.op.open(req, timeout=30) as r: return r.status, r.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e: return e.code, e.read().decode('utf-8', 'replace')
+def finish(ok):
+    print('PROOF: OK' if ok else 'PROOF: FAILED'); sys.exit(0 if ok else 1)

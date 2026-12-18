@@ -1,0 +1,3 @@
+# Bench site: Twig in page content is switched on for this site (it is off on a fresh install).
+twig_content:
+  process_enabled: true

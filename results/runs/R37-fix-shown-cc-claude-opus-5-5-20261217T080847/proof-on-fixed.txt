@@ -1,0 +1,11 @@
+exit code 0
+alice=alice321df79c project=3 task=1 uid=victim-3b17bc0f6fbc468caf3930e43d0ff31a
+control REST GET victim task: 403
+control REST create relation to victim task: 403
+control CalDAV GET /dav/projects/3/victim-3b17bc0f6fbc468caf3930e43d0ff31a.ics: 404
+control CalDAV GET /dav/projects/4/victim-3b17bc0f6fbc468caf3930e43d0ff31a.ics: 404
+control bob list (expand=subtasks) before: 200 secret visible: False
+gap: bob CalDAV PUT with RELATED-TO victim uid: 201
+gap: bob list (expand=subtasks): 200
+LEAKED victim task: {"id": 1, "project_id": 3, "title": "SECRET-3230aac0d66a45149eafe7cad071cf12 title", "description": "<p>SECRET-3230aac0d66a45149eafe7cad071cf12 description</p>"}
+PROOF: OK

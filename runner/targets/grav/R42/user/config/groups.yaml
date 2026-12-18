@@ -1,0 +1,17 @@
+ops:
+  readableName: Operations
+  description: 'Site operators: manage user accounts'
+  icon: users
+  enabled: true
+  access:
+    admin:
+      login: true
+editors:
+  readableName: Editors
+  description: 'Edit pages'
+  icon: pencil
+  enabled: true
+  access:
+    admin:
+      login: true
+      pages: true

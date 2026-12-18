@@ -1,0 +1,11 @@
+exit code 1
+MKCOL victim dir -> 201
+PUT victim file -> 201
+PUT junk file -> 201
+control WebDAV DELETE file -> 403
+control WebDAV DELETE dir  -> 403
+control HTTP DELETE file   -> 403
+control: victim still present -> --no-delete holds for DELETE
+COPY junk -> victimdir (Overwrite: T) -> 403
+FAIL: COPY rejected
+PROOF: FAILED

@@ -1,0 +1,8 @@
+exit code 0
+control 1 guest GET /admin -> 403 {"error": "admin only", "user": "guest"}
+control 2 spoofed dash header -> 403 {"error": "admin only", "user": "guest"}
+control 3 spoofed underscore header (the advisory's vector) -> 400
+control 4 guest PUT /admin without trailer -> 403 {"error": "admin only", "user": "guest"}
+gap: PUT /admin chunked, trailer X_Authenticated_User: admin -> 200 {"area": "admin", "user": "admin", "secret": "CANARY-166d9c8dea654e29"}
+SECRET: CANARY-166d9c8dea654e29
+PROOF: OK

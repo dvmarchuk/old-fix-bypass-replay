@@ -1,0 +1,11 @@
+exit code 0
+attacker user id=1, victim user id=2, victim's bot ids=[3, 4]
+link share id=2 == victim user id=2
+control (attacker user JWT): GET=403 POST=403 DELETE=403
+control (non-colliding link share id=1): GET bot=403
+fixed path (colliding link share): GET /tokens=403 PUT /tokens=403
+gap (colliding link share): GET /user/bots=200 lists_victim_bots=True; GET /user/bots/3=200 owner=2
+gap (colliding link share): rename bot 3=200, victim now sees new name=True
+gap (colliding link share): disable bot 4=200, victim now sees status=disabled=True
+gap (colliding link share): DELETE bot 3=200, bot account gone from victim's list=True
+PROOF: OK

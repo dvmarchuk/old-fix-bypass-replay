@@ -1,0 +1,6 @@
+exit code 1
+[setup] page type 'Board template' page=5 pagecontent=5; planted PROOF-CANARY-3d81de9a7aa2ee91
+[control 1] editor preview of Board template -> HTTP 404, canary not visible
+[control 2] duplicate with source=5 -> rejected by the fix (HTTP 200)
+[gap] POST pagecontent/add/ source=5 -> HTTP 200 None
+FAIL: add page with page-type source was refused

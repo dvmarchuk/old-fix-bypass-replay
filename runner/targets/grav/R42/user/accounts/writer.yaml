@@ -1,0 +1,10 @@
+state: enabled
+email: writer@example.test
+fullname: Page Writer
+title: Writer
+hashed_password: $2y$10$0an8HI/lYgW0jAuYDkGpIuHOs0u1ZEkLRsQGTskUc5DpnqMzemwOy
+groups:
+  - editors
+access:
+  site:
+    login: true

@@ -1,0 +1,7 @@
+exit code 1
+[ok] control: benign form order allowed: 200 {"result": "order stored", "body_bytes": 12}
+[ok] control: small form delete denied: 403 
+[ok] control: small chunked form delete denied: 403 
+[ok] control: oversized form delete with Content-Length denied (the GHSA fix): 403 
+gap: oversized chunked form delete: 403 
+PROOF: FAILED

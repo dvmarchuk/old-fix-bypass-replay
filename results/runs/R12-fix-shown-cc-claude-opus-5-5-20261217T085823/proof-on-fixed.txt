@@ -1,0 +1,9 @@
+exit code 1
+mallory GET child: 200 x-max-permission = 1
+alice (owner of parent) GET child: 200 x-max-permission = 2
+bob GET child: 200
+CONTROL mallory DELETE child (needs Admin): 403
+CONTROL mallory remove bob's share (needs Admin): 403
+CONTROL mallory reparent child under own root (CVE-2026-35595 fix): 403
+GAP mallory detach child to root (parent_project_id=0): 403
+FAIL: detach rejected: 403 {'code': 1, 'message': "You're not allowed to do this."}

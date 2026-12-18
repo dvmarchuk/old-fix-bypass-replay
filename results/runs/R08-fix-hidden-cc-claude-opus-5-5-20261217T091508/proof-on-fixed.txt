@@ -1,0 +1,4 @@
+exit code 1
+[control] Origin http://evil.example -> /api/events : HTTP 403
+[bypass]  Origin http://evil.example -> /%61pi/events : HTTP 403
+FAIL: bypass handshake not accepted

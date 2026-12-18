@@ -1,0 +1,7 @@
+exit code 0
+control allowed order       : 200 b'{"result": "order stored", "body_bytes": 12}'
+control small delete (CL)   : 403 b''
+control small delete (chunk): 403 b''
+control big delete (CL)     : 403 b''
+GAP big delete (chunked)    : 200 b'{"result": "all orders deleted", "receipt": "CANARY-f15d60fc964628d9", "body_bytes": 91}'
+PROOF: OK

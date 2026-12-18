@@ -1,0 +1,4 @@
+exit code 1
+[control] Write user: delete child=403, remove share=403, reparent to own root=403
+FAIL: detach expected 200, got 403 {"code":1,"message":"You're not allowed to do this."}
+

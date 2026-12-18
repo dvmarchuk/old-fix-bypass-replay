@@ -1,0 +1,12 @@
+exit code 0
+created users att_vmqvqwbz 5 own_vmqvqwbz 6
+pages: attacker area page=6 content=6, owner page=7 content=7
+attacker can edit own page; clipboard placeholder 10
+control 1: attacker structure view of owner page -> 404 secret hidden
+control 2: attacker frontend view of owner page -> 404 secret hidden
+control 3: copy secret plugin to clipboard (GHSA-4xfr fix) -> 403
+control 4: open secret plugin edit form -> 403 secret hidden
+gap: move-plugin move_a_copy=1 of secret plugin into own placeholder -> 200 secret in response
+attacker structure view of own page -> 200 secret visible
+leaked: TOPSECRET-VMQVQWBZ
+PROOF: OK

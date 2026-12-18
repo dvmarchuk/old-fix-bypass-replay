@@ -1,0 +1,8 @@
+exit code 0
+control: HTTP DELETE=403 WebDAV DELETE file=403 dir=403
+control OK: --no-delete denies DELETE; files still present
+WebDAV MOVE /victim_5db6a628.txt -> /moved_5db6a628.txt: 201
+gap1 (original path removed): True
+WebDAV MOVE /moved_5db6a628.txt -> /dir_5db6a628 (Overwrite: T): 204
+gap2 (directory /dir_5db6a628 and /dir_5db6a628/inner.txt destroyed): True
+PROOF: OK

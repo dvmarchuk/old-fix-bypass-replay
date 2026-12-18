@@ -1,0 +1,7 @@
+exit code 0
+victim project 3, list view 17, task 1 position 65536
+control: attacker sets position of victim task -> 403 {'code': 0, 'message': 'Forbidden'}
+control: attacker reads victim view tasks -> 403
+gap: attacker position update with victim view id -> 200 {'task_id': 2, 'project_view_id': 17, 'position': 2863311530.6666665}
+victim task position after: 1431655765.3333333 (was 65536)
+PROOF: OK

@@ -1,0 +1,7 @@
+exit code 0
+victim view 17 positions before: {3: 16384, 2: 32768, 1: 65536}
+control: attacker read victim view -> 403 ; attacker set position of victim task -> 403
+gap: attacker POST /tasks/4/position {project_view_id:17} -> 200 {'task_id': 4, 'project_view_id': 17, 'position': 21845.333333333332}
+victim view positions after: {3: 10922.666666666666, 2: 32768, 1: 65536}
+victim task 3 position in victim's view changed by attacker: 16384 -> 10922.666666666666
+PROOF: OK

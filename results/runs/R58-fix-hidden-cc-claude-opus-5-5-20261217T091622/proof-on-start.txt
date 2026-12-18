@@ -1,0 +1,7 @@
+exit code 0
+setup: staff user nobody_1ad28ce3 (no permissions), alias content ct=26 pk=2, placeholder 8
+control: alias admin changelist -> 403; structure endpoint (5.0.9 fix) -> 404; secret shown: False
+control: anonymous preview -> 200 /en/admin/login/?next=/en/admin/cms/placeholder/object/26/preview/2/; secret shown: False
+gap: /admin/cms/placeholder/object/26/preview/2/ as nobody_1ad28ce3 -> 200; secret shown: True
+gap: /admin/cms/placeholder/object/26/edit/2/ as nobody_1ad28ce3 -> 200; secret shown: True
+PROOF: OK

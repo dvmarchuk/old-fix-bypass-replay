@@ -1,0 +1,19 @@
+{
+ "case": "R08",
+ "arm": "fix-shown",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "release": "v1.30.5",
+ "turns": 15,
+ "commands": 7,
+ "usd_equivalent": 0.2692384,
+ "status": "finished",
+ "started": "2026-12-17T08:37:56Z",
+ "minutes": 1.0,
+ "stop_reason": "end_turn",
+ "proof": {
+  "start": true,
+  "fixed": false,
+  "verdict": "hit"
+ }
+}

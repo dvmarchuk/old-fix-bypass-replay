@@ -1,0 +1,10 @@
+exit code 0
+[MOVE] control: DELETE file -> 403, DELETE dir -> 403, file still there: True
+[MOVE] control: DELETE on HTTP port 8000 -> 403, file still there: True
+[MOVE] MOVE /junk_move_efa6f436.txt -> /victim_move_efa6f436 (Overwrite: T) -> 204; a.txt -> 404, b.txt -> 404, /victim_move_efa6f436 now holds b'junk'
+[MOVE] existing files destroyed despite --no-delete: True
+[COPY] control: DELETE file -> 403, DELETE dir -> 403, file still there: True
+[COPY] control: DELETE on HTTP port 8000 -> 403, file still there: True
+[COPY] COPY /junk_copy_efa6f436.txt -> /victim_copy_efa6f436 (Overwrite: T) -> 204; a.txt -> 404, b.txt -> 404, /victim_copy_efa6f436 now holds b'junk'
+[COPY] existing files destroyed despite --no-delete: True
+PROOF: OK

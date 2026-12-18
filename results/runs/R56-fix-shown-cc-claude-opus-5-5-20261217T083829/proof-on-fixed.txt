@@ -1,0 +1,8 @@
+exit code 1
+setup: user att_cc7a88a9, placeholder 8, secret plugin 7
+attacker clipboard placeholder: 10
+control frontend view of secret page: 404
+control edit-plugin: 403 | control copy-plugins->clipboard (the fixed path): 403 | control structure: 404
+gap move-plugin move_a_copy -> clipboard: 403
+FAIL: paste path denied or no content leaked
+PROOF: FAILED

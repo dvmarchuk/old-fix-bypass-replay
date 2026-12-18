@@ -1,0 +1,11 @@
+exit code 1
+created users att_zcbyaeev 5 own_zcbyaeev 6
+pages: attacker area page=6 content=6, owner page=7 content=7
+attacker can edit own page; clipboard placeholder 10
+control 1: attacker structure view of owner page -> 404 secret hidden
+control 2: attacker frontend view of owner page -> 404 secret hidden
+control 3: copy secret plugin to clipboard (GHSA-4xfr fix) -> 403
+control 4: open secret plugin edit form -> 403 secret hidden
+gap: move-plugin move_a_copy=1 of secret plugin into own placeholder -> 403 
+attacker structure view of own page -> 200 secret hidden
+FAIL: gap not shown

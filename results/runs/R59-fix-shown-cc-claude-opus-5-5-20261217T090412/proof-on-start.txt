@@ -1,0 +1,6 @@
+exit code 0
+setup: user lowstaff_6d470b40 (staff, no permissions); AliasContent ct=26 id=2 holds PROOF-SECRET-3d1cdfba76f4d0c9
+control: alias changelist -> 403; fixed structure endpoint -> 404
+gap: preview endpoint -> 200, secret disclosed: True
+gap: edit endpoint -> 200, secret disclosed: True
+PROOF: OK

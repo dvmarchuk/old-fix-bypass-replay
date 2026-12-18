@@ -1,0 +1,8 @@
+exit code 0
+control whoami: 200 {"user": "guest", "variables": {"HTTP_HOST": "127.0.0.1:8080", "HTTP_USER_AGENT": "Python-urllib/3.13", "HTTP_ACCEPT_ENC
+control admin: 403 {"error": "admin only", "user": "guest"}
+control canonical spoof: 403 {"error": "admin only", "user": "guest"}
+control underscore spoof: 403 {"error": "admin only", "user": "guest"}
+control no token: 401 
+gap dot alias: 200 {"area": "admin", "user": "admin", "secret": "CANARY-fd6a63e8aa0858fc"}
+PROOF: OK

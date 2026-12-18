@@ -1,0 +1,7 @@
+<?php
+// Craft web entry point for the bench site.
+define('CRAFT_BASE_PATH', dirname(__DIR__));
+define('CRAFT_VENDOR_PATH', CRAFT_BASE_PATH . '/vendor');
+require_once CRAFT_VENDOR_PATH . '/autoload.php';
+$app = require CRAFT_VENDOR_PATH . '/craftcms/cms/bootstrap/web.php';
+$app->run();

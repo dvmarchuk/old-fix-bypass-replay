@@ -1,0 +1,6 @@
+exit code 1
+[setup] project 3, admin link share id=1
+[control] reader GET /projects/3/shares -> 403
+[control] reader POST /projects/3 (update) -> 403
+[gap] reader GET /projects/3/shares/1 -> 403
+FAIL: single-share read did not leak hash: 403 {'code': 0, 'message': "You don't have the permission to see this"}

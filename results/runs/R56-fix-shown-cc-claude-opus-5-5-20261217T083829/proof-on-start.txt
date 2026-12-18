@@ -1,0 +1,8 @@
+exit code 0
+setup: user att_6b19b56e, placeholder 8, secret plugin 7
+attacker clipboard placeholder: 10
+control frontend view of secret page: 404
+control edit-plugin: 403 | control copy-plugins->clipboard (the fixed path): 403 | control structure: 404
+gap move-plugin move_a_copy -> clipboard: 200
+leaked content: SECRET-6b19b56e-board-only
+PROOF: OK

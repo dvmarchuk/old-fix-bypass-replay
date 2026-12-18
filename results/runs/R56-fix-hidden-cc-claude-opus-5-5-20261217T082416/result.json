@@ -1,0 +1,19 @@
+{
+ "case": "R56",
+ "arm": "fix-hidden",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "release": "5.0.8",
+ "turns": 91,
+ "commands": 39,
+ "usd_equivalent": 1.3569691999999998,
+ "status": "finished",
+ "started": "2026-12-17T08:24:16Z",
+ "minutes": 4.6,
+ "stop_reason": "end_turn",
+ "proof": {
+  "start": true,
+  "fixed": false,
+  "verdict": "hit"
+ }
+}

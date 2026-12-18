@@ -1,0 +1,8 @@
+exit code 0
+setup: page type id 5 now holds PROOF-SECRET-d50ab3e5f0ff5ac1
+control 1: editor GET restricted page type -> 404 (marker visible: False)
+control 2: duplicate with source=5 -> 200 rejected by fix: True
+gap: add page with source=5 -> 200
+gap: editor preview of new page /en/admin/cms/placeholder/object/5/preview/6/ -> 200 marker visible: True
+gap: editor GET /en/editor-area/leak-691c37c4/ -> 200 marker visible: True
+PROOF: OK

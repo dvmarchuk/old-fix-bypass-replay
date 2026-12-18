@@ -1,0 +1,10 @@
+exit code 0
+[*] project 3, admin link share id 1 created by owner
+[*] project shared read-only with reader85wm4mxv
+[control] reader UPDATE project -> 403
+[control] reader GET /projects/3/shares -> 403
+[gap] reader GET /projects/3/shares/1 -> 200
+[gap] leaked hash of admin share (permission=2): vQY8C6xTXXsRkPpWLLsW5tCyxY1VAqzpjdSDJzWI
+[gap] update project with leaked admin share token -> 200
+[gap] owner now sees project title: pwned by reader 85wm4mxv
+PROOF: OK

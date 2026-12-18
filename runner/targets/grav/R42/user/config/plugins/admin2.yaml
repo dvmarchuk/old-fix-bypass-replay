@@ -1,0 +1,2 @@
+# Bench site: this site runs the classic admin panel (plugin "admin") instead of Admin2.
+enabled: false

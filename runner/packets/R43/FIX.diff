@@ -1,0 +1,1872 @@
+commit 58acfee40e647a4b5903df2b1944bbf1ec8dd526
+Date: Fri May 8 10:51:23 2026 +0100
+
+filereader hardening + addloader fix + lang fixes (pt2)
+
+Signed-off-by: Andy Miller <rhuk@mac.com>
+
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 68f9c1d6f..555f7b6b7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,10 +1,13 @@
+ # v2.0.0-rc.2
+-## 05/06/2026
++## 05/08/2026
+ 
+ 1. [](#improved)
+-    * Hardened the Twig `read_file()` function and re-enabled it in the sandbox. The function is now restricted to Grav stream URIs (e.g. `theme://foo.md`), an allow-listed set of streams (`theme`, `themes`, `page`, `user-data` by default), an allow-listed set of text/content extensions (`md`, `markdown`, `txt`, `html`, `htm`, `json`, `csv`, `xml`, `svg` by default), and a configurable max file size (1 MB default). Traversal defence is a canonical-realpath containment check against the stream's resolved roots — immune to encoded-`..`, double-encoded-`..` and symlink tricks because every form of traversal collapses to a single absolute path. Tunable under `security.read_file.*` in `system/config/security.yaml`. `read_file` was excluded from the default Twig sandbox allowlist in beta.2; with the hardening it is now back on the default allowlist, restoring `{{ read_file('theme://...') }}` for themes like Typhoon ([grav-premium-issues#573](https://github.com/getgrav/grav-premium-issues/issues/573)).
++    * Hardened the Twig `read_file()` function and refactored it into a shared helper, `Grav\Common\Helpers\FileReader::read()`. The helper restricts reads to Grav stream URIs (e.g. `theme://foo.md`), an allow-listed set of streams (`theme`, `themes`, `page`, `user-data` by default), an allow-listed set of text/content extensions (`md`, `markdown`, `txt`, `html`, `htm`, `json`, `csv`, `xml`, `svg` by default), and a configurable max file size (1 MB default). Traversal defence is a canonical-realpath containment check against the stream's resolved roots — immune to encoded-`..`, double-encoded-`..` and symlink tricks because every form of traversal collapses to a single absolute path. Tunable under `security.read_file.*` in `system/config/security.yaml`, with admin UI fields under Configuration → Security → Twig read_file. `read_file` is **off** the default Twig sandbox allowlist: theme `.html.twig` files are unsandboxed and can call it directly, but editor-authored page content cannot. From page content, use the `[read-file file="theme://..." /]` shortcode in shortcode-core ≥ 5.4.0, which goes through the same `FileReader` and so inherits the same constraints. ([grav-premium-issues#573](https://github.com/getgrav/grav-premium-issues/issues/573))
++    * All hardcoded English in core blueprints converted to `PLUGIN_ADMIN.*` translation keys — covers `system/blueprints/config/{security,system,scheduler}.yaml`, `pages/modular.yaml`, and the `flex/*` set. Twig sandbox + read_file help paragraphs were inline strings; scheduler labels were never i18n-ified at all. With the matching `grav-plugin-admin2 ≥ 2.0.0-rc.5` lang port, every blueprint label/help now translates correctly without admin classic installed.
+ 1. [](#bugfix)
++    * [security] Closed a sandbox hole that let editor-role users dump every plugin secret (SMTP passwords, API tokens, OAuth keys) by saving a page with Twig enabled and a one-line `config.toArray()` payload (GHSA-j274-39qw-32c9). Editor renders now see a filtered `config` facade that hides `plugins`, `streams`, `security`, `backups`, and `scheduler` by default; the list is configurable under `security.twig_sandbox.config_denied_paths`.
+     * Restored `addLoader()` on the Twig loader. In Grav 1.7 the loader returned by `$twig->getLoader()` was the bare `ChainLoader`; in Grav 2 it is wrapped by `Twig3CompatibilityLoader`, which proxied `addPath`/`prependPath`/`getPaths`/etc. but not `addLoader`. The Admin plugin (and any plugin doing `$twig->getLoader()->addLoader(new FilesystemLoader(...))`) was crashing with "Call to undefined method ...Twig3CompatibilityLoader::addLoader()". The compatibility loader now proxies `addLoader` through to the inner `ChainLoader`.
++    * Fixed a section title typo in `pages/partials/security.yaml` — `PLUGIN_ADMIN.PAGE PERMISSIONS` (space-in-key) is now `PLUGIN_ADMIN.PAGE_PERMISSIONS`. Affected the Page Permissions section header on per-page security tabs.
+ 
+ # v2.0.0-rc.1
+ ## 05/04/2026
+diff --git a/system/blueprints/config/scheduler.yaml b/system/blueprints/config/scheduler.yaml
+index b0c38a838..9640bb5c0 100644
+--- a/system/blueprints/config/scheduler.yaml
++++ b/system/blueprints/config/scheduler.yaml
+@@ -26,7 +26,7 @@ form:
+                                 
+                         modern_health:
+                             type: display
+-                            label: Health Status
++                            label: PLUGIN_ADMIN.SCHEDULER_HEALTH_STATUS
+                             content: |
+                                 <div id="scheduler-health-status">
+                                     <div class="text-muted">Loading...</div>
+@@ -114,7 +114,7 @@ form:
+ 
+                         trigger_methods:
+                             type: display
+-                            label: Active Triggers
++                            label: PLUGIN_ADMIN.SCHEDULER_ACTIVE_TRIGGERS
+                             content: |
+                                 <div id="scheduler-triggers">
+                                     <div class="text-muted">Loading...</div>
+@@ -232,7 +232,7 @@ form:
+                             fields:
+                                 .id:
+                                     type: key
+-                                    label: ID
++                                    label: PLUGIN_ADMIN.ID
+                                     placeholder: 'process-name'
+                                     validate:
+                                         required: true
+@@ -278,19 +278,19 @@ form:
+ 
+                 modern_tab:
+                     type: tab
+-                    title: Advanced Features
++                    title: PLUGIN_ADMIN.SCHEDULER_ADVANCED_FEATURES
+ 
+                     fields:
+                         workers_section:
+                             type: section
+-                            title: Worker Configuration
++                            title: PLUGIN_ADMIN.SCHEDULER_WORKER_CONFIG
+                             underline: true
+ 
+                             fields:
+                                 modern.workers:
+                                     type: number
+-                                    label: Concurrent Workers
+-                                    help: Number of jobs that can run simultaneously (1 = sequential)
++                                    label: PLUGIN_ADMIN.SCHEDULER_CONCURRENT_WORKERS
++                                    help: PLUGIN_ADMIN.SCHEDULER_CONCURRENT_WORKERS_HELP
+                                     default: 4
+                                     size: x-small
+                                     append: workers
+@@ -301,14 +301,14 @@ form:
+ 
+                         retry_section:
+                             type: section
+-                            title: Retry Configuration
++                            title: PLUGIN_ADMIN.SCHEDULER_RETRY_CONFIG
+                             underline: true
+ 
+                             fields:
+                                 modern.retry.enabled:
+                                     type: toggle
+-                                    label: Enable Job Retry
+-                                    help: Automatically retry failed jobs
++                                    label: PLUGIN_ADMIN.SCHEDULER_RETRY_ENABLED
++                                    help: PLUGIN_ADMIN.SCHEDULER_RETRY_ENABLED_HELP
+                                     highlight: 1
+                                     default: 1
+                                     options:
+@@ -319,8 +319,8 @@ form:
+ 
+                                 modern.retry.max_attempts:
+                                     type: number
+-                                    label: Maximum Retry Attempts
+-                                    help: Maximum number of times to retry a failed job
++                                    label: PLUGIN_ADMIN.SCHEDULER_RETRY_MAX_ATTEMPTS
++                                    help: PLUGIN_ADMIN.SCHEDULER_RETRY_MAX_ATTEMPTS_HELP
+                                     default: 3
+                                     size: x-small
+                                     append: retries
+@@ -331,8 +331,8 @@ form:
+ 
+                                 modern.retry.backoff:
+                                     type: select
+-                                    label: Retry Backoff Strategy
+-                                    help: How to calculate delay between retries
++                                    label: PLUGIN_ADMIN.SCHEDULER_RETRY_BACKOFF
++                                    help: PLUGIN_ADMIN.SCHEDULER_RETRY_BACKOFF_HELP
+                                     default: exponential
+                                     options:
+                                         linear: Linear (fixed delay)
+@@ -340,21 +340,21 @@ form:
+ 
+                         queue_section:
+                             type: section
+-                            title: Queue Configuration
++                            title: PLUGIN_ADMIN.SCHEDULER_QUEUE_CONFIG
+                             underline: true
+ 
+                             fields:
+                                 modern.queue.path:
+                                     type: text
+-                                    label: Queue Storage Path
+-                                    help: Where to store queued jobs
++                                    label: PLUGIN_ADMIN.SCHEDULER_QUEUE_PATH
++                                    help: PLUGIN_ADMIN.SCHEDULER_QUEUE_PATH_HELP
+                                     default: 'user-data://scheduler/queue'
+                                     placeholder: 'user-data://scheduler/queue'
+ 
+                                 modern.queue.max_size:
+                                     type: number
+-                                    label: Maximum Queue Size
+-                                    help: Maximum number of jobs that can be queued
++                                    label: PLUGIN_ADMIN.SCHEDULER_QUEUE_MAX_SIZE
++                                    help: PLUGIN_ADMIN.SCHEDULER_QUEUE_MAX_SIZE_HELP
+                                     default: 1000
+                                     size: x-small
+                                     append: jobs
+@@ -365,14 +365,14 @@ form:
+ 
+                         history_section:
+                             type: section
+-                            title: Job History
++                            title: PLUGIN_ADMIN.SCHEDULER_HISTORY
+                             underline: true
+ 
+                             fields:
+                                 modern.history.enabled:
+                                     type: toggle
+-                                    label: Enable Job History
+-                                    help: Track execution history for all jobs
++                                    label: PLUGIN_ADMIN.SCHEDULER_HISTORY_ENABLED
++                                    help: PLUGIN_ADMIN.SCHEDULER_HISTORY_ENABLED_HELP
+                                     highlight: 1
+                                     default: 1
+                                     options:
+@@ -383,8 +383,8 @@ form:
+ 
+                                 modern.history.retention_days:
+                                     type: number
+-                                    label: History Retention (days)
+-                                    help: How long to keep job history
++                                    label: PLUGIN_ADMIN.SCHEDULER_HISTORY_RETENTION
++                                    help: PLUGIN_ADMIN.SCHEDULER_HISTORY_RETENTION_HELP
+                                     default: 30
+                                     size: x-small
+                                     append: days
+@@ -395,7 +395,7 @@ form:
+ 
+                         webhook_section:
+                             type: section
+-                            title: Webhook Configuration
++                            title: PLUGIN_ADMIN.SCHEDULER_WEBHOOK_CONFIG
+                             underline: true
+ 
+                             fields:
+@@ -404,8 +404,8 @@ form:
+                                     label:
+                                 modern.webhook.enabled:
+                                     type: toggle
+-                                    label: Enable Webhook Triggers
+-                                    help: Allow triggering scheduler via HTTP webhook
++                                    label: PLUGIN_ADMIN.SCHEDULER_WEBHOOK_ENABLED
++                                    help: PLUGIN_ADMIN.SCHEDULER_WEBHOOK_ENABLED_HELP
+                                     highlight: 0
+                                     default: 0
+                                     options:
+@@ -416,8 +416,8 @@ form:
+ 
+                                 modern.webhook.token:
+                                     type: text
+-                                    label: Webhook Security Token
+-                                    help: Secret token for authenticating webhook requests. Keep this secret!
++                                    label: PLUGIN_ADMIN.SCHEDULER_WEBHOOK_TOKEN
++                                    help: PLUGIN_ADMIN.SCHEDULER_WEBHOOK_TOKEN_HELP
+                                     placeholder: 'Click Generate to create a secure token'
+                                     autocomplete: 'off'
+                                             
+@@ -490,21 +490,21 @@ form:
+ 
+                                 modern.webhook.path:
+                                     type: text
+-                                    label: Webhook Path
+-                                    help: URL path for webhook endpoint
++                                    label: PLUGIN_ADMIN.SCHEDULER_WEBHOOK_PATH
++                                    help: PLUGIN_ADMIN.SCHEDULER_WEBHOOK_PATH_HELP
+                                     default: '/scheduler/webhook'
+                                     placeholder: '/scheduler/webhook'
+ 
+                         health_section:
+                             type: section
+-                            title: Health Check Configuration
++                            title: PLUGIN_ADMIN.SCHEDULER_HEALTH_CHECK_CONFIG
+                             underline: true
+ 
+                             fields:
+                                 modern.health.enabled:
+                                     type: toggle
+-                                    label: Enable Health Check
+-                                    help: Provide health status endpoint for monitoring
++                                    label: PLUGIN_ADMIN.SCHEDULER_HEALTH_CHECK_ENABLED
++                                    help: PLUGIN_ADMIN.SCHEDULER_HEALTH_CHECK_ENABLED_HELP
+                                     highlight: 1
+                                     default: 1
+                                     options:
+@@ -515,14 +515,14 @@ form:
+ 
+                                 modern.health.path:
+                                     type: text
+-                                    label: Health Check Path
+-                                    help: URL path for health check endpoint
++                                    label: PLUGIN_ADMIN.SCHEDULER_HEALTH_CHECK_PATH
++                                    help: PLUGIN_ADMIN.SCHEDULER_HEALTH_CHECK_PATH_HELP
+                                     default: '/scheduler/health'
+                                     placeholder: '/scheduler/health'
+                                             
+                         webhook_usage:
+                             type: section
+-                            title: Usage Examples
++                            title: PLUGIN_ADMIN.SCHEDULER_USAGE_EXAMPLES
+                             underline: true
+                             
+                             fields:
+diff --git a/system/blueprints/config/security.yaml b/system/blueprints/config/security.yaml
+index 7ebb3b4eb..5e348b1c5 100644
+--- a/system/blueprints/config/security.yaml
++++ b/system/blueprints/config/security.yaml
+@@ -99,7 +99,7 @@ form:
+         twig_sandbox.enabled:
+             type: toggle
+             label: PLUGIN_ADMIN.TWIG_SANDBOX_ENABLED
+-            help: 'Renders editor-authored page content inside an allowlist-based Twig SecurityPolicy. <strong>Disabling removes the only protection against template-injection attacks via page content</strong>: any account with editor-level access (or anyone who compromises the file system) can execute arbitrary PHP via Twig. Only turn off if a site genuinely needs container access from page content and you fully trust every author.'
++            help: PLUGIN_ADMIN.TWIG_SANDBOX_ENABLED_HELP
+             highlight: 1
+             options:
+                 1: PLUGIN_ADMIN.YES
+@@ -123,7 +123,7 @@ form:
+         twig_sandbox.admin_hint:
+             type: toggle
+             label: PLUGIN_ADMIN.TWIG_SANDBOX_ADMIN_HINT
+-            help: 'When the sandbox blocks an expression, append a one-line HTML comment to the rendered page so super-admins viewing the source see that something was filtered. Visitors and non-admins see nothing.'
++            help: PLUGIN_ADMIN.TWIG_SANDBOX_ADMIN_HINT_HELP
+             highlight: 1
+             options:
+                 1: PLUGIN_ADMIN.YES
+@@ -199,15 +199,15 @@ form:
+ 
+         read_file_section:
+             type: section
+-            title: PLUGIN_ADMIN_NEXT.READ_FILE_SECTION_TITLE
+-            text: PLUGIN_ADMIN_NEXT.READ_FILE_SECTION_HELP
++            title: PLUGIN_ADMIN.READ_FILE_SECTION_TITLE
++            text: PLUGIN_ADMIN.READ_FILE_SECTION_HELP
+             underline: true
+ 
+         read_file.allowed_streams:
+             type: selectize
+             size: large
+-            label: PLUGIN_ADMIN_NEXT.READ_FILE_ALLOWED_STREAMS
+-            help: PLUGIN_ADMIN_NEXT.READ_FILE_ALLOWED_STREAMS_HELP
++            label: PLUGIN_ADMIN.READ_FILE_ALLOWED_STREAMS
++            help: PLUGIN_ADMIN.READ_FILE_ALLOWED_STREAMS_HELP
+             classes: fancy
+             validate:
+                 type: commalist
+@@ -215,8 +215,8 @@ form:
+         read_file.allowed_extensions:
+             type: selectize
+             size: large
+-            label: PLUGIN_ADMIN_NEXT.READ_FILE_ALLOWED_EXTENSIONS
+-            help: PLUGIN_ADMIN_NEXT.READ_FILE_ALLOWED_EXTENSIONS_HELP
++            label: PLUGIN_ADMIN.READ_FILE_ALLOWED_EXTENSIONS
++            help: PLUGIN_ADMIN.READ_FILE_ALLOWED_EXTENSIONS_HELP
+             classes: fancy
+             validate:
+                 type: commalist
+@@ -224,8 +224,8 @@ form:
+         read_file.max_size:
+             type: text
+             size: small
+-            label: PLUGIN_ADMIN_NEXT.READ_FILE_MAX_SIZE
+-            help: PLUGIN_ADMIN_NEXT.READ_FILE_MAX_SIZE_HELP
++            label: PLUGIN_ADMIN.READ_FILE_MAX_SIZE
++            help: PLUGIN_ADMIN.READ_FILE_MAX_SIZE_HELP
+             default: 1048576
+             validate:
+                 type: int
+diff --git a/system/blueprints/config/system.yaml b/system/blueprints/config/system.yaml
+index 36d06a93a..a4ac6ac5b 100644
+--- a/system/blueprints/config/system.yaml
++++ b/system/blueprints/config/system.yaml
+@@ -545,7 +545,7 @@ form:
+ 
+             pages.markdown.extra:
+               type: toggle
+-              label: Markdown extra
++              label: PLUGIN_ADMIN.MARKDOWN_EXTRA
+               help: PLUGIN_ADMIN.MARKDOWN_EXTRA_HELP
+               highlight: 0
+               options:
+@@ -629,8 +629,8 @@ form:
+             cache.check.interval:
+               type: number
+               size: x-small
+-              label: Cache Check Interval
+-              help: Seconds to reuse the previously computed filesystem hash before checking again. Zero keeps existing per-request checks.
++              label: PLUGIN_ADMIN.CACHE_CHECK_INTERVAL
++              help: PLUGIN_ADMIN.CACHE_CHECK_INTERVAL_HELP
+               validate:
+                 type: int
+                 min: 0
+@@ -1789,7 +1789,7 @@ form:
+ 
+             http_x_forwarded.protocol:
+               type: toggle
+-              label: HTTP_X_FORWARDED_PROTO Enabled
++              label: PLUGIN_ADMIN.HTTP_X_FORWARDED_PROTO_ENABLED
+               highlight: 1
+               default: 1
+               options:
+@@ -1800,7 +1800,7 @@ form:
+ 
+             http_x_forwarded.host:
+               type: toggle
+-              label: HTTP_X_FORWARDED_HOST Enabled
++              label: PLUGIN_ADMIN.HTTP_X_FORWARDED_HOST_ENABLED
+               highlight: 1
+               default: 1
+               options:
+@@ -1811,7 +1811,7 @@ form:
+ 
+             http_x_forwarded.port:
+               type: toggle
+-              label: HTTP_X_FORWARDED_PORT Enabled
++              label: PLUGIN_ADMIN.HTTP_X_FORWARDED_PORT_ENABLED
+               highlight: 1
+               default: 1
+               options:
+@@ -1822,7 +1822,7 @@ form:
+ 
+             http_x_forwarded.ip:
+               type: toggle
+-              label: HTTP_X_FORWARDED IP Enabled
++              label: PLUGIN_ADMIN.HTTP_X_FORWARDED_IP_ENABLED
+               highlight: 1
+               default: 1
+               options:
+@@ -1870,10 +1870,10 @@ form:
+ 
+             strict_mode.twig3_compat:
+               type: toggle
+-              label: Twig 3 Compatibility
++              label: PLUGIN_ADMIN.TWIG_3_COMPATIBILITY
+               highlight: 0
+               default: 0
+-              help: Enable automatic rewrites for legacy Twig 1/2 syntax that breaks on Twig 3 (e.g. `for ... if ...` guards)
++              help: PLUGIN_ADMIN.TWIG_3_COMPATIBILITY_HELP
+               options:
+                 1: PLUGIN_ADMIN.YES
+                 0: PLUGIN_ADMIN.NO
+@@ -1888,7 +1888,7 @@ form:
+           fields:
+             flex_accounts:
+               type: section
+-              title: User Accounts
++              title: PLUGIN_ADMIN.USER_ACCOUNTS
+ 
+             accounts.type:
+               type: select
+diff --git a/system/blueprints/flex/configure/compat.yaml b/system/blueprints/flex/configure/compat.yaml
+index 08497d400..d777896f9 100644
+--- a/system/blueprints/flex/configure/compat.yaml
++++ b/system/blueprints/flex/configure/compat.yaml
+@@ -1,13 +1,13 @@
+ form:
+   compatibility:
+     type: tab
+-    title: Compatibility
++    title: PLUGIN_ADMIN.COMPATIBILITY
+     fields:
+       object.compat.events:
+         type: toggle
+         toggleable: true
+-        label: Admin event compatibility
+-        help: Enables onAdminSave and onAdminAfterSave events for plugins
++        label: PLUGIN_ADMIN.FLEX_ADMIN_EVENT_COMPAT
++        help: PLUGIN_ADMIN.FLEX_ADMIN_EVENT_COMPAT_HELP
+         highlight: 1
+         default: 1
+         options:
+diff --git a/system/blueprints/flex/pages.yaml b/system/blueprints/flex/pages.yaml
+index 89dab6a56..f7bc15749 100644
+--- a/system/blueprints/flex/pages.yaml
++++ b/system/blueprints/flex/pages.yaml
+@@ -24,10 +24,10 @@ config:
+       # Primary permissions
+       admin.pages:
+         type: crudl
+-        label: Pages
++        label: PLUGIN_ADMIN.PAGES
+       admin.configuration.pages:
+         type: default
+-        label: Pages Configuration
++        label: PLUGIN_ADMIN.PAGES_CONFIGURATION
+ 
+     # Admin menu
+     menu:
+@@ -59,14 +59,14 @@ config:
+         visible:
+           width: 8
+           field:
+-            label: Visible
++            label: PLUGIN_ADMIN.VISIBLE
+             type: toggle
+         menu:
+           link: edit
+           alias: header.menu
+         full_route:
+           field:
+-            label: Route
++            label: PLUGIN_ADMIN.ROUTE
+             type: text
+           link: edit
+           sort:
+@@ -74,12 +74,12 @@ config:
+         name:
+           width: 8
+           field:
+-            label: Type
++            label: PLUGIN_ADMIN.TYPE
+             type: text
+         translations:
+           width: 8
+           field:
+-            label: Translations
++            label: PLUGIN_ADMIN.TRANSLATIONS
+             type: text
+ #        updated_date:
+ #          alias: header.update_date
+diff --git a/system/blueprints/flex/shared/configure.yaml b/system/blueprints/flex/shared/configure.yaml
+index e3e5dcbe3..2feb88d60 100644
+--- a/system/blueprints/flex/shared/configure.yaml
++++ b/system/blueprints/flex/shared/configure.yaml
+@@ -7,7 +7,7 @@ form:
+       fields:
+         cache:
+           type: tab
+-          title: Caching
++          title: PLUGIN_ADMIN.CACHING
+           fields:
+             object.cache.index.enabled:
+               type: toggle
+diff --git a/system/blueprints/flex/user-accounts.yaml b/system/blueprints/flex/user-accounts.yaml
+index 5df1177bc..913985db3 100644
+--- a/system/blueprints/flex/user-accounts.yaml
++++ b/system/blueprints/flex/user-accounts.yaml
+@@ -30,10 +30,10 @@ config:
+       # Primary permissions
+       admin.users:
+         type: crudl
+-        label: User Accounts
++        label: PLUGIN_ADMIN.USER_ACCOUNTS
+       admin.configuration.users:
+         type: default
+-        label: Accounts Configuration
++        label: PLUGIN_ADMIN.ACCOUNTS_CONFIGURATION
+ 
+     # Admin menu
+     menu:
+diff --git a/system/blueprints/flex/user-groups.yaml b/system/blueprints/flex/user-groups.yaml
+index a5d348b5a..5003733f1 100644
+--- a/system/blueprints/flex/user-groups.yaml
++++ b/system/blueprints/flex/user-groups.yaml
+@@ -26,10 +26,10 @@ config:
+       # Primary permissions
+       admin.users:
+         type: crudl
+-        label: User Accounts
++        label: PLUGIN_ADMIN.USER_ACCOUNTS
+       admin.configuration.users:
+         type: default
+-        label: Accounts Configuration
++        label: PLUGIN_ADMIN.ACCOUNTS_CONFIGURATION
+ 
+     # Admin menu
+     menu:
+diff --git a/system/blueprints/pages/modular.yaml b/system/blueprints/pages/modular.yaml
+index 5461b238d..75f06f7a6 100644
+--- a/system/blueprints/pages/modular.yaml
++++ b/system/blueprints/pages/modular.yaml
+@@ -31,6 +31,6 @@ form:
+             header.content.order.dir:
+               type: text
+               label: PLUGIN_ADMIN.ORDER
+-              help: '"desc" or "asc" are valid values'
++              help: PLUGIN_ADMIN.ORDER_DIR_HELP
+               placeholder: desc
+               size: small
+diff --git a/system/blueprints/pages/partials/security.yaml b/system/blueprints/pages/partials/security.yaml
+index 26d8c7dcb..2fcf30f5f 100644
+--- a/system/blueprints/pages/partials/security.yaml
++++ b/system/blueprints/pages/partials/security.yaml
+@@ -33,7 +33,7 @@ form:
+     _admin:
+       security@: {or: [admin.super, admin.configuration.pages]}
+       type: section
+-      title: PLUGIN_ADMIN.PAGE PERMISSIONS
++      title: PLUGIN_ADMIN.PAGE_PERMISSIONS
+       underline: true
+ 
+       fields:
+diff --git a/system/config/security.yaml b/system/config/security.yaml
+index 6c2c51d33..4a9878dbc 100644
+--- a/system/config/security.yaml
++++ b/system/config/security.yaml
+@@ -78,6 +78,22 @@ twig_sandbox:
+   enabled: true
+   logging: true
+   admin_hint: true
++  # Dot-notation prefixes redacted from the `config` Twig variable inside
++  # sandboxed renders. Replaces the raw Config object with a SandboxConfig
++  # facade that returns null/default for these subtrees and strips them
++  # from `config.toArray()` output. Trusted theme/plugin templates are not
++  # sandboxed and continue to receive the unfiltered Config.
++  #
++  # Defaults block the categories that typically hold credentials,
++  # filesystem layout, or other operator-only state. Add more as needed —
++  # e.g. a custom plugin that stores secrets under `site.integrations.*`.
++  # (GHSA-j274-39qw-32c9)
++  config_denied_paths:
++    - plugins
++    - streams
++    - security
++    - backups
++    - scheduler
+   allowed_tags:
+     - apply
+     - autoescape
+@@ -220,9 +236,13 @@ twig_sandbox:
+     - parent
+     - random
+     - range
+-    # Grav extras (safe subset — NO evaluate/evaluate_twig/svg_image/redirect_me/http_response_code and no FilesystemExtension probes)
+-    # `read_file` is allow-listed; it self-restricts to streams + extensions
+-    # configured under `security.read_file.*` below.
++    # Grav extras (safe subset — NO evaluate/evaluate_twig/svg_image/read_file/redirect_me/http_response_code and no FilesystemExtension probes)
++    # `read_file` is hardened (stream-only, extension allow-list, canonical
++    # containment, size cap — see security.read_file.* below) but stays *off*
++    # this list by default so editor-authored page content can't pull arbitrary
++    # files. Theme templates (`.html.twig`) are unsandboxed and can call it
++    # directly. From page content, use the `[read-file]` shortcode (in the
++    # shortcode-core plugin) which goes through the same hardening.
+     # dump/debug are gated by $env->isDebug() and are no-ops in production; vardump is a common dev aid.
+     - array
+     - array_diff
+@@ -255,7 +275,6 @@ twig_sandbox:
+     - nicetime
+     - of_type
+     - random_string
+-    - read_file
+     - regex_filter
+     - regex_match
+     - regex_replace
+@@ -278,8 +297,16 @@ twig_sandbox:
+   allowed_methods:
+     - class: 'Grav\Common\Grav'
+       methods: 'offsetget, offsetexists, __get, getversion, theme'
++    # `toarray` is intentionally NOT allow-listed on the raw Config or Data
++    # classes. The sandboxed `config` Twig variable is replaced with a
++    # SandboxConfig facade in Twig::processPage()/processString(), and that
++    # facade has its own toarray entry below — bulk-dump always flows through
++    # the path filter. Editors who reach a real Config via grav['config']
++    # therefore cannot exfiltrate the full tree in one call (GHSA-j274-39qw-32c9).
+     - class: 'Grav\Common\Config\Config'
+-      methods: 'get, toarray, value, default, offsetget, offsetexists'
++      methods: 'get, value, default, offsetget, offsetexists'
++    - class: 'Grav\Common\Twig\Sandbox\SandboxConfig'
++      methods: 'get, toarray, value, offsetget, offsetexists'
+     - class: 'Grav\Common\Page\Interfaces\PageInterface'
+       methods: 'content, header, title, menu, slug, route, rawroute, url, path, permalink, template, templateformat, filepath, date, dateformat, modified, media, parent, children, collection, find, findmedia, value, summary, taxonomy, visible, published, publishdate, unpublishdate, routable, language, modular, modulartwig, ismodule, ispage, isfirst, islast, adjacentsibling, prevsibling, nextsibling, metadata, id, order, breadcrumbs, home, tostring, __tostring'
+     - class: 'Grav\Common\Page\Pages'
+@@ -305,9 +332,14 @@ twig_sandbox:
+     # so wildcard member access carries no executable risk.
+     - class: 'stdClass'
+       methods: '*'
+-    # Array-like data wrappers Grav uses for config/header/data access
++    # Array-like data wrappers Grav uses for config/header/data access.
++    # `toarray` is omitted: bulk-dump must go through SandboxConfig (the
++    # injected `config` var) so denied paths are honored. Per-key reads
++    # (get/value/offsetget) remain available — editors who already know a
++    # path can still read it; the filter blocks enumeration, not targeted
++    # access. (GHSA-j274-39qw-32c9)
+     - class: 'Grav\Common\Data\Data'
+-      methods: 'get, value, toarray, items, offsetget, offsetexists, __tostring'
++      methods: 'get, value, items, offsetget, offsetexists, __tostring'
+   allowed_properties:
+     - class: 'Grav\Common\Page\Interfaces\PageInterface'
+       methods: 'header, media, taxonomy'
+diff --git a/system/src/Grav/Common/Helpers/FileReader.php b/system/src/Grav/Common/Helpers/FileReader.php
+new file mode 100644
+index 000000000..1b4196cc9
+--- /dev/null
++++ b/system/src/Grav/Common/Helpers/FileReader.php
+@@ -0,0 +1,163 @@
++<?php
++
++/**
++ * @package    Grav\Common\Helpers
++ *
++ * @copyright  Copyright (c) 2015 - 2026 Trilby Media, LLC. All rights reserved.
++ * @license    MIT License; see LICENSE file for details.
++ */
++
++namespace Grav\Common\Helpers;
++
++use Grav\Common\Config\Config;
++use Grav\Common\Grav;
++use RocketTheme\Toolbox\ResourceLocator\UniformResourceLocator;
++
++use function count;
++use function explode;
++use function in_array;
++use function is_file;
++use function is_string;
++use function pathinfo;
++use function rawurldecode;
++use function realpath;
++use function rtrim;
++use function str_contains;
++use function strlen;
++use function strncmp;
++use function strtolower;
++
++use const DIRECTORY_SEPARATOR;
++use const PATHINFO_EXTENSION;
++
++/**
++ * Reads a file via a Grav stream URI (e.g. `theme://foo.md`) and returns its
++ * contents, with the same hardening regardless of who's calling — the Twig
++ * `read_file()` function and the `[read-file]` shortcode both delegate here
++ * so there's exactly one place to audit.
++ *
++ * The defence is layered:
++ *   1. Reject obviously hostile inputs (null bytes, URL encoding, backslashes,
++ *      `..` segments) — cheap string checks, not the security boundary.
++ *   2. Require a Grav stream URI and an allow-listed scheme.
++ *   3. Require an allow-listed file extension (text/content formats only).
++ *   4. Resolve via the locator, then verify the file's `realpath()` is
++ *      contained inside `realpath()` of one of the stream's roots — this
++ *      is the actual security boundary, immune to encoding tricks because
++ *      every form of traversal collapses to a single canonical path.
++ *   5. Enforce a max file size.
++ *
++ * Behaviour is configurable under `security.read_file.*` in
++ * `system/config/security.yaml`.
++ */
++final class FileReader
++{
++    /**
++     * Read a file by stream URI. Returns false on any rejection — never
++     * throws — so callers can render a fallback without try/catch.
++     *
++     * @param string $uri Grav stream URI, e.g. `theme://foo.md`.
++     * @return false|string  File contents on success, false on rejection.
++     */
++    public static function read($uri)
++    {
++        if (!is_string($uri) || $uri === '') {
++            return false;
++        }
++
++        // (1) Cheap input hygiene. None of these are the security boundary —
++        // the canonical containment check below is — but they short-circuit
++        // obvious abuse early and keep error reporting clean.
++        if (str_contains($uri, "\0") || str_contains($uri, '\\')) {
++            return false;
++        }
++        // No URL encoding inside a filesystem helper. Collapses %2e%2e%2f,
++        // %252e%252e%252f, etc. — every encoded `..` fails to round-trip.
++        if (rawurldecode($uri) !== $uri) {
++            return false;
++        }
++
++        $grav = Grav::instance();
++        /** @var UniformResourceLocator $locator */
++        $locator = $grav['locator'];
++
++        // (2) Stream-only. Raw filesystem paths are never accepted.
++        if (!$locator->isStream($uri)) {
++            return false;
++        }
++
++        $parts = explode('://', $uri, 2);
++        if (count($parts) !== 2) {
++            return false;
++        }
++        [$scheme, $streamPath] = $parts;
++
++        // Reject any `..` *segment*. Substring matching is fooled by `....//`,
++        // mixed separators, etc.; segment-wise comparison is bypass-proof for
++        // any string that already passed the URL-decode round-trip above.
++        foreach (explode('/', $streamPath) as $segment) {
++            if ($segment === '..') {
++                return false;
++            }
++        }
++
++        /** @var Config $config */
++        $config = $grav['config'];
++
++        $allowedStreams = (array) $config->get('security.read_file.allowed_streams', [
++            'theme', 'themes', 'page', 'user-data'
++        ]);
++        if (!in_array($scheme, $allowedStreams, true)) {
++            return false;
++        }
++
++        // (3) Extension allow-list. Default set is text/content formats only.
++        $extension = strtolower((string) pathinfo($streamPath, PATHINFO_EXTENSION));
++        $allowedExtensions = (array) $config->get('security.read_file.allowed_extensions', [
++            'md', 'markdown', 'txt', 'html', 'htm', 'json', 'csv', 'xml', 'svg'
++        ]);
++        if ($extension === '' || !in_array($extension, $allowedExtensions, true)) {
++            return false;
++        }
++
++        // (4) Resolve and verify canonical containment. The trailing
++        // separator in the strncmp is essential — without it,
++        // `/var/grav/user/themes/quark` would prefix-match
++        // `/var/grav/user/themes/quark-evil`.
++        $resolved = $locator->findResource($uri);
++        if (!$resolved) {
++            return false;
++        }
++        $realFile = realpath($resolved);
++        if ($realFile === false || !is_file($realFile)) {
++            return false;
++        }
++
++        $contained = false;
++        foreach ($locator->findResources($scheme . '://', true, true) as $root) {
++            $realRoot = realpath($root);
++            if ($realRoot === false) {
++                continue;
++            }
++            $realRoot = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
++            if (strncmp($realFile . DIRECTORY_SEPARATOR, $realRoot, strlen($realRoot)) === 0) {
++                $contained = true;
++                break;
++            }
++        }
++        if (!$contained) {
++            return false;
++        }
++
++        // (5) Size cap (bytes). Set to 0 to disable.
++        $maxSize = (int) $config->get('security.read_file.max_size', 1048576);
++        if ($maxSize > 0) {
++            $size = filesize($realFile);
++            if ($size === false || $size > $maxSize) {
++                return false;
++            }
++        }
++
++        return file_get_contents($realFile);
++    }
++}
+diff --git a/system/src/Grav/Common/Twig/Extension/GravExtension.php b/system/src/Grav/Common/Twig/Extension/GravExtension.php
+index e4aba8905..30cc89be5 100644
+--- a/system/src/Grav/Common/Twig/Extension/GravExtension.php
++++ b/system/src/Grav/Common/Twig/Extension/GravExtension.php
+@@ -1429,130 +1429,21 @@ class GravExtension extends AbstractExtension implements GlobalsInterface
+     }
+ 
+     /**
+-     * Read a file via a Grav stream URI (e.g. `theme://foo.md`) and return its contents.
++     * Read a file via a Grav stream URI (e.g. `theme://foo.md`) and return its
++     * contents. Delegates to {@see \Grav\Common\Helpers\FileReader::read}, which
++     * is shared with shortcode-core's `[read-file]` shortcode so both paths get
++     * the same stream / extension / containment / size enforcement.
+      *
+-     * Hardened against directory traversal, encoded-path tricks and accidental
+-     * exposure of sensitive files. The defence is layered:
+-     *
+-     *   1. Reject obviously hostile inputs (null bytes, URL encoding, backslashes,
+-     *      `..` segments) — cheap string checks, not the security boundary.
+-     *   2. Require a Grav stream URI and an allow-listed scheme.
+-     *   3. Require an allow-listed file extension (text/content formats only).
+-     *   4. Resolve via the locator, then verify the file's `realpath()` is
+-     *      contained inside `realpath()` of one of the stream's roots — this
+-     *      is the actual security boundary, immune to encoding tricks because
+-     *      every form of traversal collapses to a single canonical path.
+-     *   5. Enforce a max file size.
+-     *
+-     * Defaults can be tuned via `security.read_file.*` in `system/config/security.yaml`.
++     * Off the default sandbox allow-list. Editors who want this from page
++     * content should use the shortcode; theme templates can use either form
++     * since theme `.html.twig` files aren't sandboxed.
+      *
+      * @param string $filepath
+-     * @return false|string  File contents on success, false on any rejection.
++     * @return false|string
+      */
+     public function readFileFunc($filepath)
+     {
+-        if (!is_string($filepath) || $filepath === '') {
+-            return false;
+-        }
+-
+-        // (1) Cheap input hygiene. None of these are the security boundary —
+-        // the canonical containment check below is — but they short-circuit
+-        // obvious abuse early and keep error reporting clean.
+-        if (str_contains($filepath, "\0") || str_contains($filepath, '\\')) {
+-            return false;
+-        }
+-        // No URL encoding inside a filesystem helper. Collapses %2e%2e%2f,
+-        // %252e%252e%252f, etc. — every encoded `..` fails to round-trip.
+-        if (rawurldecode($filepath) !== $filepath) {
+-            return false;
+-        }
+-
+-        /** @var UniformResourceLocator $locator */
+-        $locator = $this->grav['locator'];
+-
+-        // (2) Stream-only. Raw filesystem paths are no longer accepted.
+-        if (!$locator->isStream($filepath)) {
+-            return false;
+-        }
+-
+-        $parts = explode('://', $filepath, 2);
+-        if (count($parts) !== 2) {
+-            return false;
+-        }
+-        [$scheme, $streamPath] = $parts;
+-
+-        // Reject any `..` *segment*. Substring matching is fooled by `....//`,
+-        // mixed separators, etc.; segment-wise comparison is bypass-proof for
+-        // any string that already passed the URL-decode round-trip above.
+-        foreach (explode('/', $streamPath) as $segment) {
+-            if ($segment === '..') {
+-                return false;
+-            }
+-        }
+-
+-        /** @var Config $config */
+-        $config = $this->grav['config'];
+-
+-        // Stream allow-list. Defaults cover the common content-reading cases
+-        // (active theme, all themes, page tree, user data) without exposing
+-        // accounts, configs, logs, cache, vendor, etc.
+-        $allowedStreams = (array) $config->get('security.read_file.allowed_streams', [
+-            'theme', 'themes', 'page', 'user-data'
+-        ]);
+-        if (!in_array($scheme, $allowedStreams, true)) {
+-            return false;
+-        }
+-
+-        // (3) Extension allow-list. Default set is text/content formats only.
+-        $extension = strtolower((string) pathinfo($streamPath, PATHINFO_EXTENSION));
+-        $allowedExtensions = (array) $config->get('security.read_file.allowed_extensions', [
+-            'md', 'markdown', 'txt', 'html', 'htm', 'json', 'csv', 'xml', 'svg'
+-        ]);
+-        if ($extension === '' || !in_array($extension, $allowedExtensions, true)) {
+-            return false;
+-        }
+-
+-        // (4) Resolve and verify canonical containment. This is the actual
+-        // security boundary: realpath() collapses any traversal/symlink trick
+-        // to a single absolute path that we strict-prefix-check against the
+-        // realpath of each root the stream resolves to. The trailing
+-        // separator is essential — without it, `/var/grav/user/themes/quark`
+-        // would prefix-match `/var/grav/user/themes/quark-evil`.
+-        $resolved = $locator->findResource($filepath);
+-        if (!$resolved) {
+-            return false;
+-        }
+-        $realFile = realpath($resolved);
+-        if ($realFile === false || !is_file($realFile)) {
+-            return false;
+-        }
+-
+-        $contained = false;
+-        foreach ($locator->findResources($scheme . '://', true, true) as $root) {
+-            $realRoot = realpath($root);
+-            if ($realRoot === false) {
+-                continue;
+-            }
+-            $realRoot .= DIRECTORY_SEPARATOR;
+-            if (strncmp($realFile . DIRECTORY_SEPARATOR, $realRoot, strlen($realRoot)) === 0) {
+-                $contained = true;
+-                break;
+-            }
+-        }
+-        if (!$contained) {
+-            return false;
+-        }
+-
+-        // (5) Size cap (bytes). Set to 0 to disable.
+-        $maxSize = (int) $config->get('security.read_file.max_size', 1048576);
+-        if ($maxSize > 0) {
+-            $size = filesize($realFile);
+-            if ($size === false || $size > $maxSize) {
+-                return false;
+-            }
+-        }
+-
+-        return file_get_contents($realFile);
++        return \Grav\Common\Helpers\FileReader::read($filepath);
+     }
+ 
+     /**
+diff --git a/system/src/Grav/Common/Twig/Sandbox/SandboxConfig.php b/system/src/Grav/Common/Twig/Sandbox/SandboxConfig.php
+new file mode 100644
+index 000000000..3fa9068c7
+--- /dev/null
++++ b/system/src/Grav/Common/Twig/Sandbox/SandboxConfig.php
+@@ -0,0 +1,230 @@
++<?php
++
++/**
++ * @package    Grav\Common\Twig\Sandbox
++ *
++ * @copyright  Copyright (c) 2015 - 2026 Trilby Media, LLC. All rights reserved.
++ * @license    MIT License; see LICENSE file for details.
++ */
++
++namespace Grav\Common\Twig\Sandbox;
++
++use ArrayAccess;
++use Grav\Common\Config\Config;
++use function in_array;
++use function is_array;
++use function strlen;
++use function str_replace;
++use function str_starts_with;
++use function substr;
++
++/**
++ * Read-only filtered facade around Grav\Common\Config\Config injected as the
++ * `config` Twig variable inside sandboxed renders (editor-authored page
++ * content via `@Page:` and string templates via `@Var:`).
++ *
++ * Trusted theme/plugin/modular templates are NOT sandboxed (see
++ * GravSourcePolicy) and continue to receive the unfiltered Config — they
++ * keep full access to plugins.*, streams.*, and any other configuration.
++ *
++ * Denied paths are dot-notation prefixes; any read whose normalized path
++ * equals or starts with a denied prefix is treated as missing:
++ * `get`/`value` return the supplied default, `offsetExists` returns false,
++ * and `toArray` recursively removes the matching subtrees.
++ *
++ * Defense-in-depth: this class is the only Config-shape object whose
++ * `toarray` is allow-listed in the sandbox. The raw Config and Data
++ * sandbox entries have `toarray` removed (system/config/security.yaml),
++ * so the bulk-dump method is gated even if a real Config leaks into a
++ * sandboxed render via another path (e.g. `grav['config']`).
++ */
++final class SandboxConfig implements ArrayAccess
++{
++    /** @var list<string> */
++    private array $denied;
++
++    /**
++     * @param Config $config
++     * @param iterable<string> $deniedPaths Dot-notation prefixes to redact.
++     */
++    public function __construct(
++        private readonly Config $config,
++        iterable $deniedPaths = []
++    ) {
++        $denied = [];
++        foreach ($deniedPaths as $path) {
++            $path = trim((string) $path, " \t.");
++            if ($path === '' || in_array($path, $denied, true)) {
++                continue;
++            }
++            $denied[] = $path;
++        }
++        $this->denied = $denied;
++    }
++
++    /**
++     * Dot-notation read with denied-prefix filtering.
++     *
++     * Reading at or above a denied prefix (e.g. `get('')` for the whole tree
++     * or `get('plugins')` when `plugins` is denied) returns the default;
++     * reading from inside a non-denied subtree that contains denied
++     * descendants (e.g. the root tree) returns the array with denied
++     * subtrees removed.
++     */
++    public function get(string $name, mixed $default = null, string $separator = '.'): mixed
++    {
++        $path = $this->normalize($name, $separator);
++        if ($this->isDenied($path)) {
++            return $default;
++        }
++
++        $value = $this->config->get($name, $default, $separator);
++
++        if (is_array($value) && $this->hasDeniedDescendantsOf($path)) {
++            $value = $this->filterArray($value, $path);
++        }
++
++        return $value;
++    }
++
++    public function value(string $name, mixed $default = null, string $separator = '.'): mixed
++    {
++        return $this->get($name, $default, $separator);
++    }
++
++    /**
++     * Full configuration tree with denied subtrees removed.
++     */
++    public function toArray(): array
++    {
++        return $this->filterArray($this->config->toArray(), '');
++    }
++
++    public function offsetExists(mixed $offset): bool
++    {
++        $key = $this->normalize((string) $offset, '.');
++        if ($this->isDenied($key)) {
++            return false;
++        }
++        return $this->config->offsetExists($offset);
++    }
++
++    public function offsetGet(mixed $offset): mixed
++    {
++        $key = $this->normalize((string) $offset, '.');
++        if ($this->isDenied($key)) {
++            return null;
++        }
++
++        $value = $this->config->offsetGet($offset);
++        if (is_array($value) && $this->hasDeniedDescendantsOf($key)) {
++            $value = $this->filterArray($value, $key);
++        }
++        return $value;
++    }
++
++    /**
++     * Read-only facade. Sandbox already blocks set on the security-policy
++     * layer; this is a no-op so an accidental call from non-sandboxed code
++     * cannot mutate the underlying Config.
++     */
++    public function offsetSet(mixed $offset, mixed $value): void
++    {
++    }
++
++    public function offsetUnset(mixed $offset): void
++    {
++    }
++
++    private function normalize(string $name, string $separator): string
++    {
++        $name = trim($name, " \t.");
++        if ($separator !== '.' && $separator !== '') {
++            $name = str_replace($separator, '.', $name);
++        }
++        return $name;
++    }
++
++    /**
++     * True when $path equals a denied prefix or is a descendant of one.
++     */
++    private function isDenied(string $path): bool
++    {
++        if ($path === '') {
++            return false;
++        }
++        $needle = $path . '.';
++        foreach ($this->denied as $denied) {
++            $haystack = $denied . '.';
++            if ($haystack === $needle || str_starts_with($needle, $haystack)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /**
++     * True when any denied path lives inside the subtree rooted at $prefix
++     * (i.e. reading $prefix returns an array that still contains denied
++     * keys and needs filtering).
++     */
++    private function hasDeniedDescendantsOf(string $prefix): bool
++    {
++        if ($prefix === '') {
++            return $this->denied !== [];
++        }
++        $haystack = $prefix . '.';
++        foreach ($this->denied as $denied) {
++            if (str_starts_with($denied . '.', $haystack)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /**
++     * Walk denied paths and unset matching subtrees within $tree, treating
++     * $tree as anchored at $rootPath inside the full config (so a denied
++     * path 'plugins' against a tree rooted at 'system' is irrelevant).
++     */
++    private function filterArray(array $tree, string $rootPath): array
++    {
++        foreach ($this->denied as $denied) {
++            if ($rootPath === '') {
++                $relative = $denied;
++            } else {
++                $rootPrefix = $rootPath . '.';
++                if (!str_starts_with($denied . '.', $rootPrefix)) {
++                    continue;
++                }
++                $relative = substr($denied, strlen($rootPrefix));
++                if ($relative === '' || $relative === false) {
++                    return [];
++                }
++            }
++            $tree = $this->unsetPath($tree, explode('.', $relative));
++        }
++        return $tree;
++    }
++
++    /**
++     * @param array         $tree
++     * @param list<string>  $segments
++     * @return array
++     */
++    private function unsetPath(array $tree, array $segments): array
++    {
++        if ($segments === []) {
++            return $tree;
++        }
++        $head = array_shift($segments);
++        if ($segments === []) {
++            unset($tree[$head]);
++            return $tree;
++        }
++        if (isset($tree[$head]) && is_array($tree[$head])) {
++            $tree[$head] = $this->unsetPath($tree[$head], $segments);
++        }
++        return $tree;
++    }
++}
+diff --git a/system/src/Grav/Common/Twig/Twig.php b/system/src/Grav/Common/Twig/Twig.php
+index 3e01cb4d2..78cf5f9f8 100644
+--- a/system/src/Grav/Common/Twig/Twig.php
++++ b/system/src/Grav/Common/Twig/Twig.php
+@@ -18,6 +18,7 @@ use Grav\Common\Page\Interfaces\PageInterface;
+ use Grav\Common\Page\Pages;
+ use Grav\Common\Security;
+ use Grav\Common\Twig\Sandbox\GravSourcePolicy;
++use Grav\Common\Twig\Sandbox\SandboxConfig;
+ use Grav\Common\Twig\Compatibility\Twig3CompatibilityLoader;
+ use Grav\Common\Twig\Compatibility\Twig3CompatibilityTransformer;
+ use Grav\Common\Twig\Exception\TwigException;
+@@ -391,8 +392,14 @@ class Twig
+             if ($item->shouldProcess('twig')) {
+                 $name = '@Page:' . $item->path();
+                 $this->setTemplate($name, $content);
++                // Replace `config` with a denied-path-filtered facade for the
++                // sandboxed render so editors can't exfiltrate plugin secrets
++                // via `config.toArray()` (GHSA-j274-39qw-32c9). The modular
++                // theme render above is unsandboxed and keeps the raw Config.
++                $sandbox_vars = $twig_vars;
++                $sandbox_vars['config'] = $this->buildSandboxConfig();
+                 try {
+-                    $output = $local_twig->render($name, $twig_vars);
++                    $output = $local_twig->render($name, $sandbox_vars);
+                 } catch (SecurityError $e) {
+                     $this->logSandboxViolation($e);
+                     // Soft-fail: fall back to the pre-template content so the
+@@ -455,6 +462,16 @@ class Twig
+         $this->grav->fireEvent('onTwigStringVariables');
+         $vars += $this->twig_vars;
+ 
++        // @Var: sources are always sandboxed (GravSourcePolicy). Replace
++        // the inherited `config` with a denied-path-filtered facade so
++        // editor-derivable strings can't exfiltrate plugin secrets via
++        // `config.toArray()` (GHSA-j274-39qw-32c9). A caller-supplied
++        // `config` is left alone — internal call sites that need a custom
++        // value (e.g. tests) can still pass it through.
++        if (($vars['config'] ?? null) === ($this->twig_vars['config'] ?? null)) {
++            $vars['config'] = $this->buildSandboxConfig();
++        }
++
+         $filtered = false;
+ 
+         $name = '@Var:' . $string;
+@@ -559,6 +576,21 @@ class Twig
+         return $output;
+     }
+ 
++    /**
++     * Build the read-only Config facade that replaces the `config` Twig
++     * variable inside sandboxed renders. The denied-path list is read from
++     * `security.twig_sandbox.config_denied_paths` on every call so admins
++     * can tighten the filter at runtime without rebuilding the Twig
++     * environment.
++     */
++    private function buildSandboxConfig(): SandboxConfig
++    {
++        /** @var Config $config */
++        $config = $this->grav['config'];
++        $denied = (array) $config->get('security.twig_sandbox.config_denied_paths', []);
++        return new SandboxConfig($config, $denied);
++    }
++
+     /**
+      * Log a sandbox SecurityError via the security log channel. Soft-fail output
+      * is handled by the caller (fall back to raw content + admin hint comment).
+diff --git a/tests/unit/Grav/Common/Helpers/FileReaderTest.php b/tests/unit/Grav/Common/Helpers/FileReaderTest.php
+index 99760fc01..ec14c796e 100644
+--- a/tests/unit/Grav/Common/Helpers/FileReaderTest.php
++++ b/tests/unit/Grav/Common/Helpers/FileReaderTest.php
+@@ -2,13 +2,14 @@
+ 
+ use Codeception\Util\Fixtures;
+ use Grav\Common\Grav;
++use Grav\Common\Helpers\FileReader;
+ use Grav\Common\Twig\Extension\GravExtension;
+ use RocketTheme\Toolbox\ResourceLocator\UniformResourceLocator;
+ 
+ /**
+- * Tests for GravExtension::readFileFunc().
++ * Tests for {@see \Grav\Common\Helpers\FileReader::read()}.
+  *
+- * Verifies the layered defence in the hardened implementation:
++ * Covers the layered defence in the helper:
+  *   1. Cheap input hygiene (null bytes, backslashes, URL encoding, `..` segments).
+  *   2. Stream-only + scheme allow-list.
+  *   3. Extension allow-list.
+@@ -16,17 +17,18 @@ use RocketTheme\Toolbox\ResourceLocator\UniformResourceLocator;
+  *   5. Max file size cap.
+  *
+  * Each test sets up a fresh sandbox directory under sys_get_temp_dir() and
+- * registers it as a custom locator scheme `readfiletest://`, so the tests are
+- * self-contained and don't depend on any specific theme being installed.
++ * registers it as a custom locator scheme `readfiletest://`, so the suite is
++ * self-contained and doesn't depend on any particular theme being installed.
++ *
++ * One delegate test verifies `GravExtension::readFileFunc()` still routes
++ * through the helper — both the Twig function and the shortcode-core
++ * `[read-file]` shortcode share this code path.
+  */
+-class ReadFileFuncTest extends \PHPUnit\Framework\TestCase
++class FileReaderTest extends \PHPUnit\Framework\TestCase
+ {
+     /** @var Grav */
+     protected $grav;
+ 
+-    /** @var GravExtension */
+-    protected $ext;
+-
+     /** @var string Absolute path to the sandbox dir registered as readfiletest:// */
+     protected $sandbox;
+ 
+@@ -41,7 +43,6 @@ class ReadFileFuncTest extends \PHPUnit\Framework\TestCase
+         parent::setUp();
+         $grav = Fixtures::get('grav');
+         $this->grav = $grav();
+-        $this->ext = new GravExtension();
+ 
+         $this->sandbox = sys_get_temp_dir() . '/grav-readfile-' . bin2hex(random_bytes(6));
+         $this->outside = sys_get_temp_dir() . '/grav-readfile-out-' . bin2hex(random_bytes(6));
+@@ -66,13 +67,13 @@ class ReadFileFuncTest extends \PHPUnit\Framework\TestCase
+ 
+         /** @var UniformResourceLocator $locator */
+         $locator = $this->grav['locator'];
+-        // Register a fresh scheme for each test. resetScheme avoids stale
+-        // entries from prior tests pointing at deleted temp dirs.
++        // resetScheme avoids stale entries from prior tests pointing at
++        // deleted temp dirs.
+         $locator->resetScheme('readfiletest');
+         $locator->addPath('readfiletest', '', $this->sandbox);
+ 
+-        // Whitelist this scheme + a known-bad scheme so we can exercise the
+-        // not-on-allow-list branch.
++        // Whitelist this scheme so we can exercise the not-on-allow-list
++        // branch with `system://` (a real but non-allowed Grav stream).
+         $config = $this->grav['config'];
+         $this->configBackup = [
+             'security.read_file.allowed_streams'    => $config->get('security.read_file.allowed_streams'),
+@@ -123,96 +124,96 @@ class ReadFileFuncTest extends \PHPUnit\Framework\TestCase
+ 
+     public function testReadsAllowedFile(): void
+     {
+-        self::assertSame("hello, world\n", $this->ext->readFileFunc('readfiletest://good.md'));
++        self::assertSame("hello, world\n", FileReader::read('readfiletest://good.md'));
+     }
+ 
+     public function testReadsNestedFile(): void
+     {
+-        self::assertSame("nested\n", $this->ext->readFileFunc('readfiletest://sub/nested.md'));
++        self::assertSame("nested\n", FileReader::read('readfiletest://sub/nested.md'));
+     }
+ 
+     public function testExtensionCheckIsCaseInsensitive(): void
+     {
+-        self::assertSame("shouty\n", $this->ext->readFileFunc('readfiletest://upper.MD'));
++        self::assertSame("shouty\n", FileReader::read('readfiletest://upper.MD'));
+     }
+ 
+     // ---- input-hygiene rejections -------------------------------------
+ 
+     public function testRejectsEmptyString(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc(''));
++        self::assertFalse(FileReader::read(''));
+     }
+ 
+     public function testRejectsNonString(): void
+     {
+         // @phpstan-ignore-next-line — testing the runtime guard
+-        self::assertFalse($this->ext->readFileFunc(null));
++        self::assertFalse(FileReader::read(null));
+         // @phpstan-ignore-next-line
+-        self::assertFalse($this->ext->readFileFunc(['readfiletest://good.md']));
++        self::assertFalse(FileReader::read(['readfiletest://good.md']));
+     }
+ 
+     public function testRejectsNullByte(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc("readfiletest://good\0.md"));
++        self::assertFalse(FileReader::read("readfiletest://good\0.md"));
+     }
+ 
+     public function testRejectsBackslash(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://sub\\nested.md'));
++        self::assertFalse(FileReader::read('readfiletest://sub\\nested.md'));
+     }
+ 
+     public function testRejectsUrlEncodedTraversal(): void
+     {
+         // %2e%2e%2f decodes to ../ — round-trip mismatch is rejected outright.
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://%2e%2e/good.md'));
++        self::assertFalse(FileReader::read('readfiletest://%2e%2e/good.md'));
+     }
+ 
+     public function testRejectsDoubleUrlEncodedTraversal(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://%252e%252e/good.md'));
++        self::assertFalse(FileReader::read('readfiletest://%252e%252e/good.md'));
+     }
+ 
+     public function testRejectsAnyUrlEncoding(): void
+     {
+-        // Even harmless `%2E` is rejected — `read_file()` paths are not URLs.
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://good%2Emd'));
++        // Even harmless `%2E` is rejected — read paths are not URLs.
++        self::assertFalse(FileReader::read('readfiletest://good%2Emd'));
+     }
+ 
+     public function testRejectsLiteralDotDotSegment(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://sub/../good.md'));
++        self::assertFalse(FileReader::read('readfiletest://sub/../good.md'));
+     }
+ 
+     // ---- stream / scheme rejections -----------------------------------
+ 
+     public function testRejectsRawFilesystemPath(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc($this->sandbox . '/good.md'));
+-        self::assertFalse($this->ext->readFileFunc('/etc/hosts'));
++        self::assertFalse(FileReader::read($this->sandbox . '/good.md'));
++        self::assertFalse(FileReader::read('/etc/hosts'));
+     }
+ 
+     public function testRejectsDisallowedStream(): void
+     {
+         // `system://` is a real Grav stream but not in our allow list.
+-        self::assertFalse($this->ext->readFileFunc('system://defines.php'));
++        self::assertFalse(FileReader::read('system://defines.php'));
+     }
+ 
+     public function testRejectsUnknownStream(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc('madeupscheme://anything.md'));
++        self::assertFalse(FileReader::read('madeupscheme://anything.md'));
+     }
+ 
+     // ---- extension rejections ------------------------------------------
+ 
+     public function testRejectsDisallowedExtension(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://script.php'));
++        self::assertFalse(FileReader::read('readfiletest://script.php'));
+     }
+ 
+     public function testRejectsMissingExtension(): void
+     {
+         file_put_contents($this->sandbox . '/noext', 'x');
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://noext'));
++        self::assertFalse(FileReader::read('readfiletest://noext'));
+     }
+ 
+     // ---- containment rejection ----------------------------------------
+@@ -225,12 +226,12 @@ class ReadFileFuncTest extends \PHPUnit\Framework\TestCase
+         // The locator resolves readfiletest://escape.md to a path *inside* the
+         // sandbox, but realpath() follows the symlink to $outside/secret.md —
+         // which is not contained in any of readfiletest://'s roots. Rejected.
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://escape.md'));
++        self::assertFalse(FileReader::read('readfiletest://escape.md'));
+     }
+ 
+     public function testRejectsNonExistentFile(): void
+     {
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://nope.md'));
++        self::assertFalse(FileReader::read('readfiletest://nope.md'));
+     }
+ 
+     public function testPrefixCollisionDoesNotEscape(): void
+@@ -238,18 +239,14 @@ class ReadFileFuncTest extends \PHPUnit\Framework\TestCase
+         // Build a sibling of $sandbox whose realpath shares a leading
+         // substring with the sandbox root. Without the trailing-separator
+         // strncmp, "/tmp/grav-readfile-ABC" would prefix-match
+-        // "/tmp/grav-readfile-ABC-evil".  We don't *easily* control the
+-        // sandbox's parent, so emulate the same shape: a sibling dir with
+-        // the sandbox name plus a suffix.
++        // "/tmp/grav-readfile-ABC-evil". The locator wouldn't resolve a
++        // `readfiletest://` URI to here anyway, but make sure even a
++        // hand-crafted attempt is rejected.
+         $sibling = $this->sandbox . '-evil';
+         mkdir($sibling, 0777, true);
+         file_put_contents($sibling . '/leak.md', "leaked\n");
+         try {
+-            // The locator wouldn't resolve a `readfiletest://` URI to here
+-            // anyway, but make sure even a hand-crafted attempt is rejected.
+-            // (Resolution will fail; the test just guards the strict-prefix
+-            // boundary in case future refactors weaken it.)
+-            self::assertFalse($this->ext->readFileFunc('readfiletest://../grav-readfile-out-zzz/leak.md'));
++            self::assertFalse(FileReader::read('readfiletest://../grav-readfile-out-zzz/leak.md'));
+         } finally {
+             @unlink($sibling . '/leak.md');
+             @rmdir($sibling);
+@@ -262,14 +259,27 @@ class ReadFileFuncTest extends \PHPUnit\Framework\TestCase
+     {
+         $this->grav['config']->set('security.read_file.max_size', 100);
+         // big.md is 4096 bytes, well over the 100-byte cap.
+-        self::assertFalse($this->ext->readFileFunc('readfiletest://big.md'));
++        self::assertFalse(FileReader::read('readfiletest://big.md'));
+         // The smaller fixture still goes through.
+-        self::assertSame("hello, world\n", $this->ext->readFileFunc('readfiletest://good.md'));
++        self::assertSame("hello, world\n", FileReader::read('readfiletest://good.md'));
+     }
+ 
+     public function testZeroMaxSizeDisablesTheCap(): void
+     {
+         $this->grav['config']->set('security.read_file.max_size', 0);
+-        self::assertSame(str_repeat('A', 4096), $this->ext->readFileFunc('readfiletest://big.md'));
++        self::assertSame(str_repeat('A', 4096), FileReader::read('readfiletest://big.md'));
++    }
++
++    // ---- delegate from the Twig function ------------------------------
++
++    public function testTwigReadFileFuncDelegatesToHelper(): void
++    {
++        // Smoke-test the Twig surface: GravExtension::readFileFunc() must
++        // route to FileReader::read() (and therefore inherit every constraint
++        // exercised above). Add one happy-path and one rejection so a
++        // future refactor that bypasses the helper is caught.
++        $ext = new GravExtension();
++        self::assertSame("hello, world\n", $ext->readFileFunc('readfiletest://good.md'));
++        self::assertFalse($ext->readFileFunc('readfiletest://script.php'));
+     }
+ }
+diff --git a/tests/unit/Grav/Common/Security/TwigSandboxTest.php b/tests/unit/Grav/Common/Security/TwigSandboxTest.php
+index a3df3dafd..3ab491857 100644
+--- a/tests/unit/Grav/Common/Security/TwigSandboxTest.php
++++ b/tests/unit/Grav/Common/Security/TwigSandboxTest.php
+@@ -298,6 +298,112 @@ class TwigSandboxTest extends \PHPUnit\Framework\TestCase
+     // Helpers
+     // =========================================================================
+ 
++    // =========================================================================
++    // GHSA-j274-39qw-32c9 — `config.toArray()` plugin-secret exfiltration.
++    //
++    // The fix lives across three layers:
++    //  1. `toarray` is removed from the Config and Data sandbox allow-lists so
++    //     a real Config reachable via `grav['config']` cannot bulk-dump.
++    //  2. SandboxConfig replaces the injected `config` Twig variable inside
++    //     editor renders and filters denied dot-prefixes from get/value/
++    //     offsetGet/offsetExists/toArray.
++    //  3. `security.twig_sandbox.config_denied_paths` lists the prefixes
++    //     (defaults: plugins, streams, security, backups, scheduler).
++    //
++    // These tests cover (1) and (2). Layer (3) is exercised by config defaults
++    // in production — the unit tests in SandboxConfigTest assert the filtering
++    // logic itself.
++    // =========================================================================
++
++    public function testGhsaJ274_RawConfigToArrayBlockedBySandbox(): void
++    {
++        // After dropping `toarray` from Grav\Common\Config\Config and the
++        // parent Grav\Common\Data\Data allow-lists, the policy must reject
++        // toArray() on a real Config.
++        $policy = Security::buildTwigSandboxPolicy();
++        $config = new \Grav\Common\Config\Config([
++            'plugins' => ['email' => ['smtp' => ['password' => 'super-secret']]],
++        ]);
++        $this->expectException(SecurityNotAllowedMethodError::class);
++        $policy->checkMethodAllowed($config, 'toarray');
++    }
++
++    public function testGhsaJ274_RawDataToArrayBlockedBySandbox(): void
++    {
++        $policy = Security::buildTwigSandboxPolicy();
++        $data = new \Grav\Common\Data\Data(['secret' => 'x']);
++        $this->expectException(SecurityNotAllowedMethodError::class);
++        $policy->checkMethodAllowed($data, 'toarray');
++    }
++
++    public function testGhsaJ274_SandboxConfigToArrayAllowed(): void
++    {
++        $policy = Security::buildTwigSandboxPolicy();
++        $facade = new \Grav\Common\Twig\Sandbox\SandboxConfig(
++            new \Grav\Common\Config\Config([]),
++            []
++        );
++        $this->assertDoesNotThrow(fn() => $policy->checkMethodAllowed($facade, 'toarray'));
++    }
++
++    public function testGhsaJ274_RenderViaSandboxConfigStripsPluginSecrets(): void
++    {
++        // Full advisory PoC: editor saves a page body of
++        //   {{ config.toArray()|json_encode|raw }}
++        // With the SandboxConfig facade injected as `config`, the rendered
++        // output must NOT contain plugin secrets.
++        $real = new \Grav\Common\Config\Config([
++            'site' => ['title' => 'Public Title'],
++            'plugins' => [
++                'email' => ['smtp' => ['password' => 'PLUGIN_SECRET_42']],
++                'recaptcha' => ['secret_key' => 'RC_SECRET_99'],
++            ],
++            'streams' => ['schemes' => ['user' => 'user://']],
++        ]);
++        $facade = new \Grav\Common\Twig\Sandbox\SandboxConfig(
++            $real,
++            ['plugins', 'streams']
++        );
++
++        $env = $this->sandboxEnv(['poc' => '{{ config.toArray()|json_encode|raw }}']);
++        $output = $env->render('poc', ['config' => $facade]);
++
++        self::assertStringContainsString('Public Title', $output, 'site.* must remain readable');
++        self::assertStringNotContainsString('PLUGIN_SECRET_42', $output, 'plugin secrets must be stripped');
++        self::assertStringNotContainsString('RC_SECRET_99', $output, 'plugin secrets must be stripped');
++        self::assertStringNotContainsString('user://', $output, 'streams.* must be stripped');
++    }
++
++    public function testGhsaJ274_RenderRawConfigToArrayRaisesSecurityError(): void
++    {
++        // Belt-and-suspenders: even if the SandboxConfig wiring is bypassed
++        // and a raw Config is passed as `config`, the policy must reject
++        // toArray() at render time (regression guard for layer 1 of the fix).
++        $real = new \Grav\Common\Config\Config([
++            'plugins' => ['email' => ['smtp' => ['password' => 'PLUGIN_SECRET_42']]],
++        ]);
++        $env = $this->sandboxEnv(['poc' => '{{ config.toArray()|json_encode|raw }}']);
++        $this->expectException(SecurityNotAllowedMethodError::class);
++        $env->render('poc', ['config' => $real]);
++    }
++
++    public function testGhsaJ274_RenderConfigGetOnDeniedPathReturnsNull(): void
++    {
++        // Per-key reads through the facade must also be filtered.
++        $real = new \Grav\Common\Config\Config([
++            'plugins' => ['email' => ['smtp' => ['password' => 'PLUGIN_SECRET_42']]],
++            'site' => ['title' => 'Public Title'],
++        ]);
++        $facade = new \Grav\Common\Twig\Sandbox\SandboxConfig($real, ['plugins']);
++
++        $env = $this->sandboxEnv([
++            'denied' => "[{{ config.get('plugins.email.smtp.password', 'BLOCKED') }}]",
++            'allowed' => "[{{ config.get('site.title') }}]",
++        ]);
++        self::assertSame('[BLOCKED]', $env->render('denied', ['config' => $facade]));
++        self::assertSame('[Public Title]', $env->render('allowed', ['config' => $facade]));
++    }
++
+     /**
+      * Build a minimal sandboxed Twig environment preloaded with the current
+      * security policy. Templates is a name => source map.
+diff --git a/tests/unit/Grav/Common/Twig/Sandbox/SandboxConfigTest.php b/tests/unit/Grav/Common/Twig/Sandbox/SandboxConfigTest.php
+new file mode 100644
+index 000000000..f81923329
+--- /dev/null
++++ b/tests/unit/Grav/Common/Twig/Sandbox/SandboxConfigTest.php
+@@ -0,0 +1,245 @@
++<?php
++
++use Grav\Common\Config\Config;
++use Grav\Common\Twig\Sandbox\SandboxConfig;
++use PHPUnit\Framework\TestCase;
++
++/**
++ * Unit tests for the read-only filtered Config facade injected as the `config`
++ * Twig variable inside sandboxed editor renders.
++ *
++ * Covers GHSA-j274-39qw-32c9: editor-role users dumping plugin secrets via
++ * `config.toArray()`. The facade redacts denied dot-prefixes from every read
++ * shape (get / value / offsetGet / offsetExists / toArray).
++ */
++class SandboxConfigTest extends TestCase
++{
++    private const SAMPLE = [
++        'site' => [
++            'title' => 'My Site',
++            'default_lang' => 'en',
++        ],
++        'system' => [
++            'timezone' => 'UTC',
++            'pages' => ['theme' => 'quark'],
++        ],
++        'plugins' => [
++            'email' => [
++                'mailer' => 'smtp',
++                'smtp' => [
++                    'server' => 'smtp.example.com',
++                    'user' => 'admin@example.com',
++                    'password' => 'super-secret',
++                ],
++            ],
++            'recaptcha' => ['secret_key' => 'rc-secret'],
++        ],
++        'streams' => [
++            'schemes' => ['user' => '...'],
++        ],
++        'theme' => ['custom_color' => '#fff'],
++    ];
++
++    private function build(array $denied = ['plugins', 'streams']): SandboxConfig
++    {
++        return new SandboxConfig(new Config(self::SAMPLE), $denied);
++    }
++
++    // =========================================================================
++    // get() — denied prefix returns default; legitimate paths pass through
++    // =========================================================================
++
++    public function testGet_DeniedTopLevelReturnsDefault(): void
++    {
++        self::assertNull($this->build()->get('plugins'));
++        self::assertSame('fallback', $this->build()->get('plugins', 'fallback'));
++    }
++
++    public function testGet_DeniedDescendantReturnsDefault(): void
++    {
++        self::assertNull($this->build()->get('plugins.email.smtp.password'));
++        self::assertSame('x', $this->build()->get('plugins.email.smtp.password', 'x'));
++    }
++
++    public function testGet_LegitimatePathPassesThrough(): void
++    {
++        self::assertSame('My Site', $this->build()->get('site.title'));
++        self::assertSame('UTC', $this->build()->get('system.timezone'));
++        self::assertSame('#fff', $this->build()->get('theme.custom_color'));
++    }
++
++    public function testGet_MissingKeyReturnsDefault(): void
++    {
++        self::assertNull($this->build()->get('site.does_not_exist'));
++        self::assertSame('z', $this->build()->get('site.does_not_exist', 'z'));
++    }
++
++    public function testGet_RootReturnsTreeWithDeniedSubtreesRemoved(): void
++    {
++        $tree = $this->build()->get('');
++        self::assertIsArray($tree);
++        self::assertArrayHasKey('site', $tree);
++        self::assertArrayHasKey('system', $tree);
++        self::assertArrayHasKey('theme', $tree);
++        self::assertArrayNotHasKey('plugins', $tree, 'plugins.* must be filtered from full tree');
++        self::assertArrayNotHasKey('streams', $tree, 'streams.* must be filtered from full tree');
++    }
++
++    public function testGet_NonRootSubtreeReturnsFilteredArray(): void
++    {
++        $sandbox = $this->build(['system.pages']);
++        $system = $sandbox->get('system');
++        self::assertIsArray($system);
++        self::assertSame('UTC', $system['timezone']);
++        self::assertArrayNotHasKey('pages', $system);
++    }
++
++    public function testGet_CustomSeparatorIsHonored(): void
++    {
++        // `Config::get` accepts a separator override; the facade must apply
++        // its denied-path check after normalizing to the same shape.
++        self::assertNull($this->build()->get('plugins/email/smtp/password', null, '/'));
++        self::assertSame('My Site', $this->build()->get('site/title', null, '/'));
++    }
++
++    // =========================================================================
++    // value() — alias for get() with the same filtering
++    // =========================================================================
++
++    public function testValue_BehavesLikeGet(): void
++    {
++        $cfg = $this->build();
++        self::assertSame($cfg->get('site.title'), $cfg->value('site.title'));
++        self::assertSame($cfg->get('plugins', 'def'), $cfg->value('plugins', 'def'));
++    }
++
++    // =========================================================================
++    // toArray() — recursive subtree removal
++    // =========================================================================
++
++    public function testToArray_StripsDeniedTopLevelKeys(): void
++    {
++        $arr = $this->build()->toArray();
++        self::assertArrayNotHasKey('plugins', $arr);
++        self::assertArrayNotHasKey('streams', $arr);
++        self::assertArrayHasKey('site', $arr);
++    }
++
++    public function testToArray_StripsNestedDeniedPaths(): void
++    {
++        $arr = $this->build(['plugins.email.smtp'])->toArray();
++        self::assertArrayHasKey('plugins', $arr);
++        self::assertArrayHasKey('email', $arr['plugins']);
++        self::assertSame('smtp', $arr['plugins']['email']['mailer']);
++        self::assertArrayNotHasKey('smtp', $arr['plugins']['email'], 'nested denied path must be removed');
++        self::assertArrayHasKey('recaptcha', $arr['plugins'], 'sibling subtree untouched');
++    }
++
++    public function testToArray_NoDeniedPathsReturnsFullTree(): void
++    {
++        $arr = $this->build([])->toArray();
++        self::assertArrayHasKey('plugins', $arr);
++        self::assertArrayHasKey('streams', $arr);
++        self::assertArrayHasKey('site', $arr);
++    }
++
++    public function testToArray_DoesNotEmitJsonContainingDeniedSecret(): void
++    {
++        // Direct exercise of the GHSA-j274 PoC payload — config.toArray()|json_encode
++        // must not round-trip the smtp password.
++        $json = json_encode($this->build()->toArray());
++        self::assertIsString($json);
++        self::assertStringNotContainsString('super-secret', $json);
++        self::assertStringNotContainsString('rc-secret', $json);
++        self::assertStringContainsString('My Site', $json);
++    }
++
++    // =========================================================================
++    // ArrayAccess: `config['plugins']` and `'plugins' in config`
++    // =========================================================================
++
++    public function testOffsetGet_DeniedReturnsNull(): void
++    {
++        $cfg = $this->build();
++        self::assertNull($cfg['plugins']);
++    }
++
++    public function testOffsetGet_LegitimateReturnsArray(): void
++    {
++        $cfg = $this->build();
++        self::assertIsArray($cfg['site']);
++        self::assertSame('My Site', $cfg['site']['title']);
++    }
++
++    public function testOffsetGet_PartiallyDeniedSubtreeIsFiltered(): void
++    {
++        $cfg = $this->build(['plugins.email']);
++        $plugins = $cfg['plugins'];
++        self::assertIsArray($plugins);
++        self::assertArrayNotHasKey('email', $plugins);
++        self::assertArrayHasKey('recaptcha', $plugins);
++    }
++
++    public function testOffsetExists_DeniedReturnsFalse(): void
++    {
++        $cfg = $this->build();
++        self::assertFalse(isset($cfg['plugins']));
++        self::assertTrue(isset($cfg['site']));
++    }
++
++    public function testOffsetSet_IsNoOp(): void
++    {
++        $real = new Config(self::SAMPLE);
++        $cfg = new SandboxConfig($real, ['plugins']);
++        $cfg['site'] = ['title' => 'Hijacked'];
++        // Underlying Config is unchanged
++        self::assertSame('My Site', $real->get('site.title'));
++    }
++
++    public function testOffsetUnset_IsNoOp(): void
++    {
++        $real = new Config(self::SAMPLE);
++        $cfg = new SandboxConfig($real, ['plugins']);
++        unset($cfg['site']);
++        self::assertSame('My Site', $real->get('site.title'));
++    }
++
++    // =========================================================================
++    // Denied-path normalization
++    // =========================================================================
++
++    public function testConstructor_TrimsAndDedupesDeniedPaths(): void
++    {
++        // Whitespace, empty, and duplicates must not break filtering or
++        // accidentally deny everything.
++        $cfg = new SandboxConfig(new Config(self::SAMPLE), [
++            'plugins',
++            ' plugins ',     // duplicate after trim
++            '.streams',      // leading dot trimmed
++            '',              // empty ignored
++            'plugins',       // exact duplicate
++        ]);
++        self::assertNull($cfg->get('plugins'));
++        self::assertNull($cfg->get('streams'));
++        self::assertSame('My Site', $cfg->get('site.title'));
++    }
++
++    public function testConstructor_EmptyDeniedListAllowsEverything(): void
++    {
++        $cfg = new SandboxConfig(new Config(self::SAMPLE), []);
++        self::assertSame('super-secret', $cfg->get('plugins.email.smtp.password'));
++        $arr = $cfg->toArray();
++        self::assertArrayHasKey('plugins', $arr);
++    }
++
++    /**
++     * Defensive: a denied path is a *prefix*, not a substring. `plug` should
++     * NOT redact `plugins`, and `site.tit` should NOT redact `site.title`.
++     */
++    public function testIsDenied_OnlyMatchesFullPathSegments(): void
++    {
++        $cfg = new SandboxConfig(new Config(self::SAMPLE), ['plug', 'site.tit']);
++        self::assertSame('smtp', $cfg->get('plugins.email.mailer'));
++        self::assertSame('My Site', $cfg->get('site.title'));
++    }
++}
+

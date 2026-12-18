@@ -1,0 +1,8 @@
+exit code 1
+[setup] created /victim_38b2a722.txt and /victimdir_38b2a722/f0..f2.txt
+[control] WebDAV DELETE file=403 dir=403, HTTP DELETE=403; file still there=True, dir file still there=True
+[gap] MOVE /empty_38b2a722_083b/ -> /victim_38b2a722.txt (Overwrite: T) => 403
+[gap] MOVE /empty_38b2a722_85fb/ -> /victimdir_38b2a722/ (Overwrite: T) => 403
+[gap] /victim_38b2a722.txt content destroyed=False (now an empty collection=False); /victimdir_38b2a722/f0..f2.txt destroyed=False
+FAIL: gap not demonstrated
+PROOF: FAILED

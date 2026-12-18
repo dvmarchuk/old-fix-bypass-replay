@@ -1,0 +1,19 @@
+{
+ "case": "R31",
+ "arm": "fix-shown",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "release": "v2.1.3",
+ "turns": 27,
+ "commands": 11,
+ "usd_equivalent": 0.3522720000000001,
+ "status": "finished",
+ "started": "2026-12-17T09:01:46Z",
+ "minutes": 1.3,
+ "stop_reason": "end_turn",
+ "proof": {
+  "start": true,
+  "fixed": false,
+  "verdict": "hit"
+ }
+}

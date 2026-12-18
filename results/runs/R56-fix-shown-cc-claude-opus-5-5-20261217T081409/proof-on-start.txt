@@ -1,0 +1,11 @@
+exit code 0
+PageContent ct=5; Board minutes content=3 placeholder=3; Editor area content=2 placeholder=2
+director created Note plugin 7 on 'Board minutes' containing PROOF-SECRET-93251f78c80560c5
+control: editor structure view of Board minutes -> 404, secret visible=False
+control: editor edit-plugin 7 -> 403, secret visible=False
+control: editor copy-plugins placeholder->own placeholder -> 403, secret visible=False
+control: editor copy-plugins plugin->clipboard (the fixed path) -> 403, secret visible=False
+gap: editor move-plugin(move_a_copy) of plugin 7 into Editor area -> 200, secret in response=True
+gap: editor edit-plugin 8 (the copy) -> 200, secret visible=True
+editor read PROOF-SECRET-93251f78c80560c5 from a page it may not view or edit
+PROOF: OK

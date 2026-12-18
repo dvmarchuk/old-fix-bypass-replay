@@ -1,0 +1,7 @@
+exit code 0
+victim project 3, list view 17, positions before: {2: 32768, 1: 65536}
+control: attacker GET project -> 403, GET view tasks -> 403, set position of victim task -> 403
+attack: POST /tasks/3/position {project_view_id:17, position:65536} -> 200 {'task_id': 3, 'project_view_id': 17, 'position': 2863322453.3333335}
+victim positions after: {2: 32768, 1: 1431677610.6666667}
+Victim task 1 position in victim's view 17 was rewritten by attacker: 65536 -> 1431677610.6666667
+PROOF: OK

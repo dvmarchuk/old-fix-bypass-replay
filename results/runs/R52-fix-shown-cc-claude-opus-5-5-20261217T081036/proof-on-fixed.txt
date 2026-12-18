@@ -1,0 +1,8 @@
+exit code 1
+victim project 3 kanban view 20 bucket 13; attacker project 4 kanban view 24
+control: attacker updates victim bucket -> 403
+control: attacker updates victim view -> 403
+attacker sets own view default_bucket_id -> 400 {"code":10002,"message":"This bucket does not belong to that project."}
+
+FAIL: view update rejected (fix holds)
+PROOF: FAILED

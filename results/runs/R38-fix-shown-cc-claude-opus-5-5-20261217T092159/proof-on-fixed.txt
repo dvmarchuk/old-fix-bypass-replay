@@ -1,0 +1,6 @@
+exit code 1
+control lsNotebooks (reader) sees: {'20261217092258-kczbb5i': 'Team handbook'}
+control getEncryptedNotebookStatus (fixed endpoint) -> 403
+control listDocsByPath(hidden) -> 200 []
+FAIL: hidden notebook name was not disclosed
+PROOF: FAILED

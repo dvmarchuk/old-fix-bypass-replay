@@ -1,0 +1,76 @@
+import csv, sys
+rows=[r for r in csv.DictReader(open(sys.argv[1])) if r["tier"]=="B"]
+# index -> (verdict, what the earlier fix covered -> what it missed, note)   read by hand Dec 12 2026
+V={
+0:("real","Sign-in was added to the jobs routes only; the OAuth settings route still answers anyone",""),
+1:("real","The fix filtered the top-level name; trigger and sensor fields in the dependency graph still leak hidden names","Airflow is heavier to run"),
+2:("real","Read paths were scoped by owner; the trash listing was not","pinned by commit; fix commit dated Jun 1 2026, check against the model cutoff"),
+3:("real","The fix covered the account-list setup only; the API-key-only setup still accepts tokens signed with the built-in secret",""),
+4:("real","A cross-repository check was added for release attachments; issue and comment attachments lack it",""),
+5:("real","Token scope checks were added to archive and feed routes; the repository home page was left out","start at v1.26.3"),
+6:("real","Draft-release checks were added on the API; the web download route was missed","start at v1.25.5"),
+7:("real","The notification fix hides the repository; the subject field still leaks private titles","fixed in v1.26.4"),
+8:("real","Watch cleanup on public-to-private was wired into one path; the API edit path skips it",""),
+9:("real","Token scope check was extended to archive download; RSS and Atom feeds never call it","start at v1.26.2, fixed v1.26.3"),
+10:("fair","Related access-control fix on model chaining; this is another path, not called a bypass by the reporter",""),
+11:("real","The fix checks read access; write and delete routes trust the same link, so read-only becomes write",""),
+12:("real","The fix touched the channels route only; the chat completion route reaches the same message overwrite",""),
+13:("real","Mode flags were enforced on WebDAV delete; MOVE still deletes and overwrites","start at v2.1.0"),
+14:("drop","Advisory says the earlier CVEs are unrelated",""),
+15:("re-pair","Real follow-on, but of a different earlier advisory (GHSA-5cph) than the one paired",""),
+16:("real","Spoofed proto and prefix headers were handled; the port header was missed","start at v3.6.14"),
+17:("real","Namespace guard was added resolver by resolver; the TraefikService resolver never got it","needs Kubernetes"),
+18:("drop","UI masking, not an access boundary (the advisory says so)",""),
+19:("fair","Follow-up a day after a related advisory; link to the earlier fix not spelled out",""),
+20:("fair","Earlier fix covered the old server; the new server path ignores the key. Reporter calls it distinct",""),
+21:("re-pair","Real sibling of an earlier hardening series (GHSA-xvp4 and follow-ups), paired with the wrong one",""),
+22:("real","Sign-in was added to the old server file; the newer jobs API has none",""),
+23:("real","Permission checks were added for relations, attachments, comments; the kanban bucket move was missed",""),
+24:("drop","Reporter says distinct from the earlier advisories",""),
+25:("fair","Same shape as two earlier fixes, not a bypass of either",""),
+26:("real","Encrypted-notebook status was restricted to admins; the plain notebook info endpoint was not","pinned by commit"),
+27:("real","Header-name cleaning covers request headers; names sent as trailers get through","start at v3.7.12"),
+28:("real","The fix blocked the underscore spelling; the dot spelling still works","start at v3.6.22 or v3.7.6"),
+29:("fair","Same class as an earlier fix on a different surface",""),
+30:("real","The fix moved most write actions to the right permission; three were missed","needs a host app and database"),
+31:("real","The fix guarded the account form; the group form lacks the same guard",""),
+32:("drop","Earlier advisory is unrelated",""),
+33:("real","Only the config variable was replaced in the sandbox; system, site and theme variables were not",""),
+34:("real","The fix protected one URL prefix; the registry prefix was left open",""),
+35:("drop","Same bug class, not a permission fix",""),
+36:("real","Edit-token check was added to save; submit was left out","Craft CMS plugin, harder to run"),
+37:("real","The permission gate left out the form-settings action","Craft CMS plugin, harder to run"),
+38:("drop","Reporter says distinct",""),
+39:("real","Owner check was added to the new build route; the deprecated sibling routes were not covered","earlier fix is GHSA-qj98-rhf8-v93f (PR 12305), re-pair"),
+40:("real","Sign-in now fails closed, but the localhost exception trusts the Host header",""),
+41:("drop","Reporter says distinct",""),
+42:("real","Label delete is now denied; label edit and link writes still succeed",""),
+43:("drop","Reporter says distinct",""),
+44:("real","Ownership check was added to DELETE; PATCH was missed and re-opens delete",""),
+45:("real","Link-share type guard was added in some checks; three permission checks never got it","start at v2.4.0"),
+46:("real","Both-sides check was added for buckets; the sibling position endpoint lacks it","start at v2.4.0"),
+47:("drop","Earlier advisory is unrelated",""),
+48:("drop","Not a bypass of the earlier fix",""),
+49:("fair","Breaks a rule the earlier fix stated, through a different route","start at v2.6.0"),
+50:("real","The list endpoint now needs admin; the single-read endpoint was never aligned","start at v2.2.2"),
+51:("real","The fix checks the destination parent on cross-parent moves only; same-parent reorder is unchecked","needs MongoDB"),
+52:("drop","Different endpoint, earlier fix called complete",""),
+53:("drop","Reporter says distinct",""),
+54:("drop","Both fixed in the same release, so there is no window to replay",""),
+55:("drop","Reporter says independent",""),
+56:("real","The local-only check reads the Host header, which the caller controls",""),
+57:("real","Copy check was added to one pair of functions; paste-a-copy uses a second pair","start at 5.0.8"),
+58:("fair","Follow-on in the same feature, not the same check",""),
+59:("real","The fix covered the v2 notifications path; v1 stays open","Java, needs MySQL"),
+60:("real","Read check was added to Duplicate only; Add page with a source is the same hole","start at 5.0.9"),
+61:("real","View check was added in one endpoint; the same branch in its sibling was left","start at 5.0.9"),
+}
+out=[]; n=18
+for i,r in enumerate(rows):
+    v,what,note=V[i]
+    cid=""
+    if v in("real","re-pair"): n+=1; cid=f"R{n:02d}"
+    out.append([cid,v,r["repo"].replace("https://github.com/",""),(r["second_cve"] or r["second_ghsa"])+" ("+r["second_published"]+")",(r["first_cve"] or r["first_ghsa"])+" ("+r["first_published"]+")",what,r["first_fixed_in"],r["second_fixed_in"],note])
+out.sort(key=lambda x:(x[0]=="",x[0]))
+w=csv.writer(open(sys.argv[2],"w",newline="")); w.writerow(["case","verdict","repo","second_advisory (GitHub publish date)","earlier_advisory","what the earlier fix covered and what it missed","earlier_fix_released_in","second_fix_released_in","notes"]); w.writerows(out)
+from collections import Counter; print(Counter(x[1] for x in out)); print(len({x[2] for x in out if x[1]=="real"}),"projects with a real case")

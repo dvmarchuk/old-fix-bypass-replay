@@ -1,0 +1,103 @@
+commit cd29f3d7f70502939bd96bbf77953b0813f839f7
+Date: Tue May 19 08:12:16 2026 +1000
+
+Add `submissionEditToken` to tighten submission editing requests
+
+
+
+diff --git a/src/controllers/SubmissionsController.php b/src/controllers/SubmissionsController.php
+index 5a9f8093..b661d146 100644
+--- a/src/controllers/SubmissionsController.php
++++ b/src/controllers/SubmissionsController.php
+@@ -208,6 +208,14 @@ class SubmissionsController extends Controller
+         // Get the submission, or create a new one
+         $submission = $this->_populateSubmission($form, null);
+ 
++        if ($request->getIsSiteRequest() && $submission->id) {
++            $editingSubmission = $this->_getTypedParam('editingSubmission', 'boolean');
++
++            if (!$editingSubmission || !$this->_validateSubmissionEditToken($form, $submission)) {
++                throw new ForbiddenHttpException('User is not permitted to perform this action');
++            }
++        }
++
+         if ($currentUser && !$submission->canSave($currentUser)) {
+             throw new ForbiddenHttpException('User is not permitted to perform this action');
+         }
+@@ -1240,6 +1248,37 @@ class SubmissionsController extends Controller
+         }
+     }
+ 
++    private function _validateSubmissionEditToken(Form $form, Submission $submission): bool
++    {
++        $token = $this->_getTypedParam('submissionEditToken', 'string');
++
++        if (!$token) {
++            return false;
++        }
++
++        $payload = Craft::$app->getSecurity()->validateData($token);
++
++        if (!is_string($payload)) {
++            return false;
++        }
++
++        try {
++            $data = Json::decode($payload);
++        } catch (Throwable) {
++            return false;
++        }
++
++        if (!is_array($data)) {
++            return false;
++        }
++
++        return ($data['purpose'] ?? null) === 'formie-edit-submission' &&
++            (int)($data['formId'] ?? 0) === (int)$form->id &&
++            hash_equals((string)$form->uid, (string)($data['formUid'] ?? '')) &&
++            (int)($data['submissionId'] ?? 0) === (int)$submission->id &&
++            hash_equals((string)$submission->uid, (string)($data['submissionUid'] ?? ''));
++    }
++
+     private function _getTypedParam(string $name, string $type, mixed $default = null, bool $bodyParam = true): mixed
+     {
+         $request = $this->request;
+diff --git a/src/elements/Form.php b/src/elements/Form.php
+index 7bba42d7..1e991bc2 100644
+--- a/src/elements/Form.php
++++ b/src/elements/Form.php
+@@ -897,6 +897,21 @@ class Form extends Element
+         return (bool)$this->_editingSubmission;
+     }
+ 
++    public function getSubmissionEditToken(): ?string
++    {
++        if (!$this->_editingSubmission?->id || !$this->_editingSubmission->uid) {
++            return null;
++        }
++
++        return Craft::$app->getSecurity()->hashData(Json::encode([
++            'purpose' => 'formie-edit-submission',
++            'formId' => $this->id,
++            'formUid' => $this->uid,
++            'submissionId' => $this->_editingSubmission->id,
++            'submissionUid' => $this->_editingSubmission->uid,
++        ]));
++    }
++
+     public function getActionUrl(): string
+     {
+         // In case people want to use `setSubmission()` but not change the endpoint so integrations will fire.
+diff --git a/src/templates/_special/form-template/form.html b/src/templates/_special/form-template/form.html
+index a60182f3..a5b75b7e 100644
+--- a/src/templates/_special/form-template/form.html
++++ b/src/templates/_special/form-template/form.html
+@@ -66,6 +66,7 @@
+ 
+                 {% if form.isEditingSubmission() %}
+                     {{ hiddenInput('editingSubmission', true) }}
++                    {{ hiddenInput('submissionEditToken', form.getSubmissionEditToken()) }}
+                 {% endif %}
+ 
+                 {% if form.getStorageBehaviour() != 'session' %}
+

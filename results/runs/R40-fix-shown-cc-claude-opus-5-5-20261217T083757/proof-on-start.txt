@@ -1,0 +1,6 @@
+exit code 0
+control plain guest: 403 {"error": "admin only", "user": "guest"}
+control dash spoof: 403 {"error": "admin only", "user": "guest"}
+control underscore spoof: 403 {"error": "admin only", "user": "guest"}
+gap dot spoof: 200 {"area": "admin", "user": "admin", "secret": "CANARY-fbad0e7fec30d044"}
+PROOF: OK

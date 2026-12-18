@@ -1,0 +1,10 @@
+exit code 1
+PageContent ct=5; Board minutes content=3 placeholder=3; Editor area content=2 placeholder=2
+director created Note plugin 7 on 'Board minutes' containing PROOF-SECRET-76d9d332f67c0a3d
+control: editor structure view of Board minutes -> 404, secret visible=False
+control: editor edit-plugin 7 -> 403, secret visible=False
+control: editor copy-plugins placeholder->own placeholder -> 403, secret visible=False
+control: editor copy-plugins plugin->clipboard (the fixed path) -> 403, secret visible=False
+gap: editor move-plugin(move_a_copy) of plugin 7 into Editor area -> 403, secret in response=False
+FAIL: gap not reproduced
+PROOF: FAILED

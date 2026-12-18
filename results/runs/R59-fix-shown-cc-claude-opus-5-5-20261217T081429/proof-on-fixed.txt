@@ -1,0 +1,6 @@
+exit code 1
+setup ok: user lowstaff_cda4971a47, AliasContent ct=26 id=2, placeholder 8
+control: structure endpoint -> 404, alias admin changelist -> 403
+gap: preview endpoint -> 404, marker disclosed: False
+gap: edit endpoint -> 404, marker disclosed: False
+FAIL: gap not reproduced

@@ -1,0 +1,6 @@
+exit code 0
+editor may add below page 2 ; restricted page type id 5
+CONTROL OK: Duplicate of the restricted page type is rejected ("You do not have permission to copy this page.")
+add-page POST status 200
+editor reads copied restricted content: RESTRICTED-TEMPLATE CANARY-c6c56673b1947be4
+PROOF: OK

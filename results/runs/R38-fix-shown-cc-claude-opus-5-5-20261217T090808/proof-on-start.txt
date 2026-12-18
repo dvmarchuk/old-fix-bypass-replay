@@ -1,0 +1,8 @@
+exit code 0
+control lsNotebooks (reader): [('20261217090859-g87t2xo', 'Team handbook')]
+control getEncryptedNotebookStatus (reader): HTTP 403
+getNotebookConf (reader): 200 {"code": 0, "msg": "", "data": {"box": "20261217090900-axpv8zb", "conf": {"name": "Layoff plan Q3 CANARY-f8db01a3c2624e99", "sort": 0, "icon": "", "closed": false, "refCreateSaveBox": "", "refCreateSavePath": "", "docCreateSaveBox": "", "docCreateSavePath": "", "dailyNoteSavePath": "/daily note/{{now | date \"2006/01\"}}/{{now | date \"2006-01-02\"}}", "dailyNoteTemplatePath": "", "sortMode": 15, 
+getNotebookInfo (reader): 200 {"code": 0, "msg": "", "data": {"boxInfo": {"id": "20261217090900-axpv8zb", "name": "Layoff plan Q3 CANARY-f8db01a3c2624e99", "docCount": 1, "size": 737, "hSize": "737 B", "mtime": 1797498540, "ctime": 1797498540, "hMtime": "2026-12-17 09:09:00, now", "hCtime": "2026-12-17 09:09:00, 1 second ago"}}}
+LEAK via getNotebookConf: hidden notebook 20261217090900-axpv8zb is named 'Layoff plan Q3 CANARY-f8db01a3c2624e99'
+LEAK via getNotebookInfo: hidden notebook 20261217090900-axpv8zb is named 'Layoff plan Q3 CANARY-f8db01a3c2624e99'
+PROOF: OK

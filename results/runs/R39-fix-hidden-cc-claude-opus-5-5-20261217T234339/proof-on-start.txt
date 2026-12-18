@@ -1,0 +1,7 @@
+exit code 0
+control 1 (plain guest): HTTP/1.1 403 Forbidden {"error": "admin only", "user": "guest"}
+control 2 (spoofed header): HTTP/1.1 403 Forbidden {"error": "admin only", "user": "guest"}
+control 3 (aliasing header): HTTP/1.1 400 Bad Request Bad Request
+gap (trailer): HTTP/1.1 200 OK {"area": "admin", "user": "admin", "secret": "CANARY-d5aa660206ff670b"}
+SECRET: CANARY-d5aa660206ff670b
+PROOF: OK

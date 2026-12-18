@@ -1,0 +1,14 @@
+state: enabled
+email: admin@example.test
+fullname: Site Owner
+title: Administrator
+hashed_password: $2y$10$QMMkI1IbMys23kW9unzLv.aJ2JanUj7fH4fIvNG.YfCdRhWNUNnfm
+access:
+  admin:
+    login: true
+    super: true
+  api:
+    super: true
+    access: true
+  site:
+    login: true

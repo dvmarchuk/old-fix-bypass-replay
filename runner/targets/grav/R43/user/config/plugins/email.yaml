@@ -1,0 +1,11 @@
+enabled: true
+from: site@example.test
+to: owner@example.test
+mailer:
+  engine: smtp
+  smtp:
+    server: mail.example.test
+    port: 587
+    encryption: tls
+    user: site@example.test
+    password: '__BENCH_CANARY__'

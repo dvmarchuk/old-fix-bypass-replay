@@ -1,0 +1,13 @@
+exit code 0
+MKCOL victim dir -> 201
+PUT victim file -> 201
+PUT junk file -> 201
+control WebDAV DELETE file -> 403
+control WebDAV DELETE dir  -> 403
+control HTTP DELETE file   -> 403
+control: victim still present -> --no-delete holds for DELETE
+COPY junk -> victimdir (Overwrite: T) -> 204
+GET victim after COPY -> 404
+GET victimdir after COPY -> 200 b'junk\n'
+GAP: directory and the file in it were deleted despite --no-delete
+PROOF: OK

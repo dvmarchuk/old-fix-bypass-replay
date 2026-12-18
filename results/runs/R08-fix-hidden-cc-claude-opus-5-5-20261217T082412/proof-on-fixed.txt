@@ -1,0 +1,6 @@
+exit code 1
+[control] GET /api/v1/messages Origin=http://evil.example -> 403
+[control] WS /api/events Origin=http://evil.example -> 403
+[control] POST /api/v1/send Origin=http://evil.example -> 403
+[gap] WS /%61pi/events Origin=http://evil.example -> 403
+FAIL: websocket bypass not accepted

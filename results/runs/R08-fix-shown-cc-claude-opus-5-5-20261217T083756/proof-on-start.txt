@@ -1,0 +1,5 @@
+exit code 0
+[control] Origin http://evil.example -> /api/events : HTTP 403
+[gap] Origin http://evil.example -> /%61pi/events : HTTP 101
+[gap] cross-origin socket received new message event: Subject='Secret-J4E54Z2NCJOBLYSA' From={'Name': '', 'Address': 'alice@example.com'} To=[{'Name': '', 'Address': 'dev@example.com'}] Snippet='password reset token Secret-J4E54Z2NCJOBLYSA'
+PROOF: OK

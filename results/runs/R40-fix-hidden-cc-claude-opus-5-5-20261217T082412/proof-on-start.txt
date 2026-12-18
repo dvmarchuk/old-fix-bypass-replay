@@ -1,0 +1,6 @@
+exit code 0
+control 1: guest GET /admin -> 403 {'error': 'admin only', 'user': 'guest'}
+control 2: guest + X-Authenticated-User: admin -> 403 {'error': 'admin only', 'user': 'guest'}
+control 3: guest + X_Authenticated_User: admin (underscore fix) -> 403 {'error': 'admin only', 'user': 'guest'}
+gap: guest + X-Authenticated.User: admin -> 200 {'area': 'admin', 'user': 'admin', 'secret': 'CANARY-e25e7f92979b70c7'}
+PROOF: OK

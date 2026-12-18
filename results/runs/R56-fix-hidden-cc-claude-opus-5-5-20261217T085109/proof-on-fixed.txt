@@ -1,0 +1,10 @@
+exit code 0
+[info] page type id=5, pagecontent=5, editor area page=2, secret='RESTRICTED-TEMPLATE CANARY-3e770a3176f845eb'
+[control] editor preview of Board template -> HTTP 404, secret shown: False
+[control] editor edit of Board template -> HTTP 404, secret shown: False
+[control] editor structure of Board template -> HTTP 404, secret shown: False
+[control] editor admin change view of Board template -> HTTP 403, secret shown: False
+[gap] editor POST add page from source=5 -> HTTP 302 /en/admin/cms/pagecontent/?language=en
+[gap] editor GET /en/editor-area/leak-d07591d0/ -> HTTP 200, secret shown: True
+[gap2] intern: alias admin -> HTTP 403; /admin/cms/placeholder/object/26/preview/1/ shows RESTRICTED-ALIAS CANARY-3e770a3176f845eb
+PROOF: OK

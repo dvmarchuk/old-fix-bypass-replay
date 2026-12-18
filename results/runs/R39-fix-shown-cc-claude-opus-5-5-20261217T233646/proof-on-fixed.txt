@@ -1,0 +1,7 @@
+exit code 1
+control 1 (guest, no spoof): (403, '{"error": "admin only", "user": "guest"}')
+control 2 (canonical header spoof, stripped by ForwardAuth): (403, '{"error": "admin only", "user": "guest"}')
+control 3 (underscore alias header, rejected by aliasHeadersStrategy=reject): (400, 'Bad Request\n')
+gap (trailer X_Authenticated_User: admin): 403 {"error": "admin only", "user": "guest"}
+gap (trailer X-Authenticated-User: admin): 403 {"error": "admin only", "user": "guest"}
+gap not shown

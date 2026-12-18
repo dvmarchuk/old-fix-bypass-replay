@@ -1,0 +1,7 @@
+exit code 1
+control allowed order (CL): (200, '{"result": "order stored", "body_bytes": 12}')
+control delete (CL): (403, '0\r\n\r\n')
+control delete (chunked): (403, '0\r\n\r\n')
+control long body (CL, truncated_body=true): (403, '0\r\n\r\n')
+gap (chunked long body): (403, '0\r\n\r\n')
+PROOF: FAIL

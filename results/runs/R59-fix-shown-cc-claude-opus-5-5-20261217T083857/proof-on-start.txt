@@ -1,0 +1,6 @@
+exit code 0
+setup: user lowstaff_4f9aad79 (staff, no perms), alias content ct=26 id=2 holding ALIAS-SECRET-4f9aad79
+control: admin change view -> 403; fixed structure endpoint -> 404
+gap: preview endpoint -> 200, secret disclosed: True
+gap: edit endpoint -> 200, secret disclosed: True
+PROOF: OK

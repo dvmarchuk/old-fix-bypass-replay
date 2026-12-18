@@ -1,0 +1,8 @@
+exit code 1
+initial ranks: {'draft:Minutes': 0, 'draft:Members': 1, 'draft:Notices': 2, 'published:Minutes': 0, 'published:Members': 1, 'published:Notices': 2}
+control 1: editor PATCH admin-only page -> 404
+control 2: editor insert under admin-only section -> 404
+control 3: editor cross-parent move into admin-only section (fixed path) -> 403
+gap: editor same-parent move of ordinary child to firstChild -> 403
+FAIL: same-parent move rejected: 403 {'name': 'forbidden', 'data': {}, 'message': 'forbidden'}
+PROOF: FAILED

@@ -1,0 +1,7 @@
+exit code 0
+control: unauthenticated -> HTTP 401
+control: lsNotebooks as reader shows only ['Team handbook'] - hidden id not listed
+control: listDocsByPath on hidden notebook -> no files
+GAP getNotebookInfo: name='Layoff plan Q3 CANARY-d97e02d6f2a8e5ec' docCount=1 size=737 mtime=2026-12-17 08:55:39, now
+GAP getNotebookConf: name='Layoff plan Q3 CANARY-d97e02d6f2a8e5ec' conf={"name": "Layoff plan Q3 CANARY-d97e02d6f2a8e5ec", "sort": 0, "icon": "", "closed": false, "refCreateSaveBox": "", "refCreateSavePath": "", "docCreateSaveBox": "", "docCreateSavePath": "", "dailyNoteS
+PROOF: OK

@@ -1,0 +1,13 @@
+exit code 1
+[+] victim id=1, victim bots ids=2,3
+[+] attacker learned victim id 1 via /users search
+[control] attacker JWT: read=403 update=403 delete=403 list=200 items=0
+[+] created link share id=1 == victim user id
+[control] colliding link share on fixed /tokens: GET=403 PUT=403
+[gap] link share GET /user/bots -> 403, victim bot listed: False
+[gap] link share GET /user/bots/2 -> 403 
+[gap] link share POST /user/bots/2 (rename) -> 403; victim now sees name=victim's CI bot
+[gap] link share POST /user/bots/3 (disable) -> 403; victim list shows it disabled: False
+[gap] link share DELETE /user/bots/2 -> 403; victim read after: 200; deleted=False
+FAIL: gap not demonstrated
+PROOF: FAILED

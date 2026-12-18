@@ -1,0 +1,5 @@
+exit code 0
+[control] Write user: delete child=403, remove share=403, reparent to own root=403
+[gap] attacker (Write only) detached project 5 from parent 4: HTTP 200
+[gap] child parent_project_id now 0; colleague access to child: HTTP 403 (was 200); colleague's share on parent untouched
+PROOF: OK
