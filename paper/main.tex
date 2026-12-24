@@ -61,7 +61,7 @@ This idea is not new and the open slot is narrow. Other people have counted inco
 
 \textbf{Counting incomplete fixes.} Project Zero's review of 2020 \cite{stone2021} and of the first half of 2022 \cite{stone2022} are the counts I quoted above. Why Not Fix It Once and for All? \cite{qi2026} started from 25,113 CVEs with open-source patches, found 1,646 with more than one patch, and classed 641 of those as incomplete fixes. It used no AI to find anything. An older study of the Linux kernel \cite{liu2025} looked at 26 cases. A Terra Security study from October 2026 went through every published CVE record and GitHub-reviewed advisory for fixes that a later advisory called incomplete, and reported that the share of open-source fixes later reported broken rose about eightfold in 2026. I read news coverage \cite{markovic2026} of it and not the study.
 
-\textbf{AI and fix completeness.} Blocked Is Not Fixed \cite{chen2026} checks whether patches for memory bugs in C and C++ are complete, on 42 patch pairs from 24 projects, and found 8 bugs in recent patches that were still unfixed upstream. Beyond the Patch \cite{garware2026} rebuilds one known fix bypass in AI agent frameworks. SteelYourHeart \cite{hao2026} builds a benchmark of 195 incomplete security fixes and tests four models on them. Anthropic's post on 0-days found by Claude Opus 4.6 \cite{carlini2026} gives an example of the model reading a project's commit history to find a new bug, but as a story and with no rate.
+\textbf{AI and fix completeness.} Blocked Is Not Fixed \cite{chen2026} checks whether patches for memory bugs in C and C++ are complete, on 42 patch pairs from 24 projects, and found 8 bugs in recent patches that were still unfixed upstream. Beyond the Patch \cite{garware2026} rebuilds one known fix bypass in AI agent frameworks. SteelYourHeart \cite{hao2026} is the closest one to mine. It has 195 incomplete security fixes from 136 repositories, and in one of its two settings it shows four models the first fix and asks if the code can still be exploited. The models named the documented bypass in 65.6\% to 77.9\% of answers. That is one question and one answer on a slice of the code, with no tools and no proof that the bypass works. My runs have the whole source, a live server and a proof that has to work, but on 28 cases, so the two rates should not be compared directly. I found no public list of its cases. At most 22 of my 28 can be among them, because the other 6 bypass advisories were not in the advisory database yet on the day of its snapshot. SecPRBench \cite{yang2026} has agents review 265 real changes that added a bug, and 7 of those were fixes that were themselves incomplete. It does not measure how many of the reports are wrong. Anthropic's post on 0-days found by Claude Opus 4.6 \cite{carlini2026} gives an example of the model reading a project's commit history to find a new bug, but as a story and with no rate.
 
 \textbf{AI and variants or permission bugs.} Hunting Vulnerability Variants in AI Infra \cite{dong2026} starts agents from a known bug and looks for the same bug in other projects, and reports over 20 new bugs. Absentia \cite{duarte2026} has agents look for permission bugs in web apps and finds 19 of 30 known ones, but it does not start from fixes. Hacktron \cite{hacktron2026} reported one case in December 2026 where its AI found a twin of an exploited bug by starting from the old one.
 
@@ -333,6 +333,11 @@ Chaitanya Garware.
 Run Hao and Zhuoran Tan.
 \newblock SteelYourHeart: Catching LLMs Taking Shortcuts in Vulnerability Detection.
 \newblock arXiv:2612.05531, 2026.
+
+\bibitem{yang2026}
+Yihan Yang, Chenyuan Yang, Zijie Zhao, Anh Nguyen Hoang, Ziqi Zhang, Weidong Wang, Zhiheng Lyu, and Lingming Zhang.
+\newblock Can Agentic Code Review Catch Vulnerabilities Before They Are Merged?
+\newblock arXiv:2610.33509, 2026.
 
 \bibitem{carlini2026}
 Nicholas Carlini, Keane Lucas, Evyatar Ben Asher, Newton Cheng, Hasnain Lakhani, David Forsythe, and Kyla Guru.
