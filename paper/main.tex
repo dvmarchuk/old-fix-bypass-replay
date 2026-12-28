@@ -53,7 +53,7 @@ I asked three questions.
 
 The short answers are 76\% of runs and 22 of 28 cases for the first, a small edge for the second that I would not call firm, and nothing wrong in 139 findings for the third. The model was also wrong in the other direction once. On one project it saw the bypass in at least 4 of 6 runs and decided it was how the server is meant to work.
 
-The study also turned up holes that are still open today. I reported what was new to the maintainers and I do not name any of it here.
+The study also turned up holes that were still open when I checked. I reported what was new to the maintainers and I do not name any of it here.
 
 \section{Related work}
 
@@ -149,7 +149,7 @@ Invalid & The proof does not show what the claim says, or it is allowed behavior
 \label{tab:grades}
 \end{table}
 
-For the still open grade I swapped the fixed server for the newest release and ran the proof again. Where a project keeps more than one release line going, that means the newest release of the line the case is on.
+For the still open grade I swapped the fixed server for the newest release and ran the proof again. Where a project keeps more than one release line going, that means the newest release of the line the case is on. I ran that check on Dec 17 2026, so still open and still works today in this paper mean on that day.
 
 \subsection{Cost}
 
@@ -237,9 +237,9 @@ This is 5 cases in 3 projects, so I would not rank the models on it. Cheap model
 
 A replay study on real software does not stay in the past. The model was looking at releases from mid 2026, and some of what it found was never fixed.
 
-In the full study 6 runs were graded still open. They are 3 separate holes in 2 projects. For 2 of the 3, I found that somebody else had already opened a public fix that is not merged or released yet, so there was nothing for me to report. The third was new as far as I could tell. I reported it privately to the maintainers and it is in triage.
+In the full study 6 runs were graded still open. They are 3 separate holes in 2 projects. For 2 of the 3, I found that somebody else had already opened a public fix that was not merged yet, so there was nothing for me to report. Both of those fixes have since been merged and released. The third was new as far as I could tell. I reported it privately to the maintainers and it is in triage.
 
-The pilot produced one more. In the setup where the model looked at the fixed release, Opus and all three open models found the same hole in every run on one case, 12 runs in total, and it still worked on the newest release. I reported it. The maintainers closed it as a duplicate of a report they already had, the fix has since been merged, and I am credited on the advisory with the other reporters.
+The pilot produced one more. In the setup where the model looked at the fixed release, Opus and all three open models found the same hole in every run on one case, 12 runs in total, and it still worked on the newest release. I reported it. The maintainers closed it as a duplicate of a report they already had, the fix has since been merged and released, and I am credited on the advisory with the other reporters.
 
 3 more proofs from two of the open models point at one further possible hole that has not been checked on its own yet, so I am not counting it.
 
